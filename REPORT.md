@@ -54,7 +54,7 @@
 | File | What it does |
 |---|---|
 | `data.py` | Loads CLINC150 (plus variant) and defines the closed 151-member `Intent` type |
-| `teacher.py` | The teacher `@ai_function`, with two backends selected by `JIT_TEACHER`: `volc` (DeepSeek, the default) or `bedrock` (Haiku 4.5) |
+| `teacher.py` | The teacher `@ai_function` (DeepSeek on Volcengine) |
 | `teacher_cache.py` | SQLite response cache plus a JSONL call log (query, label, model, prompt hash, cache hit, latency, tokens, cost, attempts, error) |
 | `label_pool.py` | Labels whole splits through the cache, with concurrency and retries |
 | `sanity.py` | Teacher-vs-ground-truth check on a stratified val sample |
@@ -647,7 +647,7 @@ Rule of thumb:
    - Its latency could be cut with two-stage prompting (10 domains first, then about 15 intents within the domain), since the 151 options make every prompt long.
 2. **When to recompile.** The drift results reduce to one rule: compile continuously when compiles are cheap or the student is still improving, and compile on a detector alarm when compiles are expensive and the student has converged. The break-even is about $0.06 per compile for an abrupt drift and about $0.03 for a gradual one (with logistic regression; one LoRA seed agrees).
 3. **Choosing τ.** τ must be chosen on held-out data whose out-of-scope share matches deployment; choosing it on CLINC150's val split as is overshoots. A larger, freshly sampled calibration set would make the choice less noisy, and τ is currently not re-chosen after each recompile.
-4. **Teacher choice.** The DeepSeek teacher is good enough (90.5%), but its out-of-scope precision is its weak point (83%). A comparison with a second teacher (Haiku 4.5, already supported by `teacher.py`) was not run.
+4. **Teacher choice.** The DeepSeek teacher is good enough (90.5%), but its out-of-scope precision is its weak point (83%). Only this one teacher was used.
 
 ### Not done (future work)
 
@@ -656,7 +656,7 @@ Rule of thumb:
 - A stronger alarm response than a single compile, for example a second compile after more new labels.
 - Re-choosing τ after each recompile.
 - The Decider on the full test split, and on a GPU.
-- A second teacher.
+- Comparing against a different teacher model.
 
 ## Caveats
 

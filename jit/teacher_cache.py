@@ -35,7 +35,6 @@ LOG_PATH = RUNS_DIR / "teacher_calls.jsonl"
 # and can be filled in later from the token counts.
 CNY_PER_USD = 7.1  # approximate conversion used for the Volcengine list price
 PRICES_PER_M: dict[str, tuple[float, float] | None] = {
-    "us.anthropic.claude-haiku-4-5-20251001-v1:0": (1.10, 5.50),  # Haiku 4.5, us-east-2 regional price
     # DeepSeek-V4.1-Flash economy list price (peak period): 1.6 / 6.4 CNY per M tokens.
     # The account actually pays a flat monthly plan (Agent Plan Large, AFP quota); the
     # list price is what a pay-per-token user would pay, used for cost comparisons.

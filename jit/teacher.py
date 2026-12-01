@@ -1,14 +1,10 @@
 """LLM teacher for CLINC150: an @ai_function that maps a query to one closed Intent label.
 
-Two backends, chosen with the JIT_TEACHER environment variable (default "volc"):
+The teacher is DeepSeek V4.1 Flash (economy) on Volcengine Ark, through its OpenAI-compatible
+plan endpoint. Thinking is disabled: the answer is one label. The API key is read from
+ARK_API_KEY, or else from an api-key.txt two folders above this file (never commit that file).
 
-- "volc":    DeepSeek V4.1 Flash (economy) on Volcengine Ark, through its OpenAI-compatible
-             plan endpoint. Thinking is disabled: the answer is one label. The API key is read
-             from ARK_API_KEY, or else from D:/269/api-key.txt (never commit that file).
-- "bedrock": Claude Haiku 4.5 on Amazon Bedrock via the `us.` inference profile from the
-             project's Region (us-east-2). Needs a fresh `aws login`.
-
-Run `python -m jit.teacher` from the code/ folder for a 5-query smoke test.
+Run `python -m jit.teacher` from the repository root for a 5-query smoke test.
 """
 
 from __future__ import annotations
@@ -20,17 +16,12 @@ from ai_functions import ai_function
 
 from jit.data import OOS, Intent, domains, intent_to_domain
 
-BACKEND = os.environ.get("JIT_TEACHER", "volc")
 MAX_TOKENS = 256  # the answer is one label
 
 # Volcengine Ark
 VOLC_BASE_URL = "https://ark.cn-beijing.volces.com/api/plan/v3"
 VOLC_MODEL_ID = "deepseek-v4-1-flash-economy"
-VOLC_KEY_FILE = Path(__file__).resolve().parents[2] / "api-key.txt"  # D:/269/api-key.txt
-
-# Amazon Bedrock
-BEDROCK_REGION = "us-east-2"
-BEDROCK_MODEL_ID = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+VOLC_KEY_FILE = Path(__file__).resolve().parents[2] / "api-key.txt"  # outside the repository
 
 
 def _volc_key() -> str:
@@ -40,31 +31,19 @@ def _volc_key() -> str:
     return VOLC_KEY_FILE.read_text(encoding="utf-8").strip()
 
 
-def make_model(backend: str = BACKEND):
-    if backend == "volc":
-        from strands.models.openai import OpenAIModel
+def make_model():
+    from strands.models.openai import OpenAIModel
 
-        model = OpenAIModel(
-            client_args={"api_key": _volc_key(), "base_url": VOLC_BASE_URL},
-            model_id=VOLC_MODEL_ID,
-            params={
-                "temperature": 0.0,
-                "max_tokens": MAX_TOKENS,
-                "extra_body": {"thinking": {"type": "disabled"}},
-            },
-        )
-        return model, VOLC_MODEL_ID
-    if backend == "bedrock":
-        from strands.models import BedrockModel
-
-        model = BedrockModel(
-            model_id=BEDROCK_MODEL_ID,
-            region_name=BEDROCK_REGION,
-            temperature=0.0,
-            max_tokens=MAX_TOKENS,
-        )
-        return model, BEDROCK_MODEL_ID
-    raise ValueError(f"JIT_TEACHER must be 'volc' or 'bedrock', got {backend!r}")
+    model = OpenAIModel(
+        client_args={"api_key": _volc_key(), "base_url": VOLC_BASE_URL},
+        model_id=VOLC_MODEL_ID,
+        params={
+            "temperature": 0.0,
+            "max_tokens": MAX_TOKENS,
+            "extra_body": {"thinking": {"type": "disabled"}},
+        },
+    )
+    return model, VOLC_MODEL_ID
 
 
 teacher_model, TEACHER_MODEL_ID = make_model()
@@ -107,7 +86,7 @@ if __name__ == "__main__":
 
     from jit.data import load_split
 
-    print(f"teacher backend={BACKEND} model={TEACHER_MODEL_ID}")
+    print(f"teacher model={TEACHER_MODEL_ID}")
     rng = random.Random(0)
     sample = rng.sample(load_split("train"), 5)
     correct = 0
