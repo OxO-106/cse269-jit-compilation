@@ -47,6 +47,7 @@ import random
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from jit.cusum import DriftDetector, consulted
 from jit.data import OOS, SPLITS, domains, load_split
@@ -520,7 +521,11 @@ def main() -> None:
                          "in when they recompile, diverging at call 2000")
     ap.add_argument("--h", type=float, default=Config.h)
     ap.add_argument("--k", type=float, default=Config.k)
+    ap.add_argument("--out", default="", help="write results here instead of the suite's folder "
+                                              "(e.g. for a CUSUM sweep over --k/--h)")
     a = ap.parse_args()
+    if a.out:
+        SUITES[a.suite] = (Path(a.out), *SUITES[a.suite][1:])
     seeds = [int(x) for x in a.seeds.split(",")]
     if a.plot:
         plot(seeds[0])

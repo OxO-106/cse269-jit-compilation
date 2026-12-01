@@ -35,7 +35,7 @@
 - **Drift and recovery** ([details](#drift-and-recovery-7000-call-stream-drift-at-call-3001)): 3 unseen domains plus out-of-scope traffic rising from 2% to 15%, at call 3,001 of 7,000.
   - The results below are over 5 seeds, each with different held-out domains.
   - A frozen student falls **28 ± 17 correct answers** (of 4,000) behind recompiling, and is worse in every seed. It confidently mislabels 0.5–6% of new-domain queries, depending on which domains are new.
-  - CUSUM on student confidence **detects new domains in every run, after 27–87 calls**, with no false alarm in 5 × 4,000 no-drift calls.
+  - CUSUM on student confidence **detects new domains in every run, after 27–87 calls**, with no false alarm in 5 × 4,000 no-drift calls. A sweep over its two settings shows they were not a lucky pick: a lower threshold gives false alarms in every no-drift stream, a higher one roughly doubles the delay, and accuracy barely changes.
   - Any recompilation recovers to always-LLM accuracy at **47–52% of its cost**.
   - The default label-count trigger is already a strong, implicitly drift-adaptive baseline, and a fixed interval does the same.
   - Adding the detector and its safe mode on top does not change accuracy measurably (p ≥ 0.15 on *both*) and costs $0.04–0.06 more. Without the safe mode it costs the same as the default.
@@ -44,7 +44,7 @@
   - With cheap compiles (about $0.001 each), always recompile.
   - **With expensive compiles and a converged student, compiling only on a CUSUM alarm is the cheapest strategy that still recovers.** At $0.25/compile it costs $1.61, against $1.98 for the cheapest fixed schedule, with the same accuracy. It is 15 answers ahead of freezing in every seed. See [expensive compiles](#when-compiles-are-expensive-and-the-student-has-stopped-improving).
 - **Zero-shot Strands Decider is a very strong baseline.**
-  - On a 350-query stratified test subset it scored **90.9%**. The LLM teacher scored 89.4% on the same queries.
+  - On a 350-query stratified test subset it scored **90.9%**. The LLM teacher scored 89.4% on the same queries, a difference well within noise (paired p = 0.42), so the two are about equally accurate.
   - It is well calibrated (ECE 0.054), and at τ=0.8 it answers 71% of queries itself with 98.4% accuracy.
   - The catch is speed: **about 12 s per query on this CPU**. The model README quotes about 62 ms on an H100.
   - This raises the question of what compiling is for; see [Discussion](#discussion-and-open-questions).
@@ -247,6 +247,23 @@ With the gate's escalate-oos rule, out-of-scope queries the student labels `oos`
 - **N\* is about 290 calls**, roughly the first recompile after 250 teacher labels. After that the JIT system is cheaper and stays cheaper.
 - **Costs and labels:** the stream uses *train* queries, so ground truth is available. The teacher is charged at list price per call, and compile time at an assumed $1/hour of CPU.
 
+**How much do the assumed prices matter?** (`python -m jit.extras prices`; results in `runs/extras/prices.md`.) The stream was rerun once (it reproduced 2,283 teacher calls, 92.6% accuracy and N\* = 289), and its costs were recomputed with each price scaled:
+
+| LLM price | CPU price | break-even N* (calls) | JIT cost | always-LLM cost | JIT / always-LLM |
+|---|---|---|---|---|---|
+| ×1 | ×1 | 289 | $1.21 | $3.13 | 39% |
+| ×0.25 | ×1 | 311 | $0.32 | $0.78 | 41% |
+| ×0.5 | ×1 | 292 | $0.62 | $1.56 | 39% |
+| ×2 | ×1 | 273 | $2.40 | $6.26 | 38% |
+| ×4 | ×1 | 140 | $4.78 | $12.52 | 38% |
+| ×1 | ×10 | 376 | $1.41 | $3.13 | 45% |
+| ×1 | ×100 | never | $3.40 | $3.13 | 109% |
+| ×0.25 | ×10 | 1,056 | $0.52 | $0.78 | 66% |
+
+- **The LLM price alone barely matters.** From a quarter to four times the list price, the JIT system costs 38–41% of always-LLM and breaks even within about 310 calls. The saving comes from avoided calls, and their share does not depend on price.
+- **What matters is compute relative to LLM price.** At 10× the CPU price ($10/hour) it still saves 55%. At 100× it never breaks even, because 10 compiles then cost more than the calls they avoid. The drift results below make the same point about expensive compiles.
+- So the conclusion holds for any realistic LLM price, as long as a compile costs much less than the LLM calls it saves.
+
 ### Drift and recovery (7,000-call stream, drift at call 3,001)
 
 *Code: `jit/drift.py`, `jit/cusum.py`; results: `runs/drift/s<seed>/` and `runs/drift/aggregate.md`. The detailed tables and figures are seed 0; conclusions come from [five seeds](#five-seeds).*
@@ -410,6 +427,26 @@ Seeds 0–4 each draw a different set of 3 held-out domains: {work, small_talk, 
   - It moves 20% of new labels out of training, which slows recovery.
   - No compile in these runs was bad enough for the check to pay off.
 
+#### CUSUM sensitivity: were k and h lucky?
+
+k = 0.25σ and h = 20 were set once, before any run. To check that they were not a lucky choice, the *cusum* strategy of the main suite was rerun over a grid of k ∈ {0.25, 0.5} and h ∈ {5, 10, 20, 40}, with 5 seeds and all four conditions each (`python -m jit.drift --suite main --only cusum --k K --h H --out runs/drift_cusum_sweep/k<K>_h<H>`, then `python -m jit.extras sweep`; table in `runs/extras/cusum_sweep.md`). The default row was rerun too, because these runs use embeddings recomputed on a different machine; it reproduces the detection delays above (53 calls on *both*, 27–87).
+
+| k (σ) | h | runs with a false alarm, *none* | *new*: alarms / delay mean (range) | *both*: alarms / delay | *oos*: alarms / delay | errors vs always-LLM, *both* | cost, *both* |
+|---|---|---|---|---|---|---|---|
+| 0.25 | 5 | 5/5 | 5/5 / 12 (4–23) | 5/5 / 10 (4–19) | 5/5 / 70 (19–144) | −12 | $1.13 |
+| 0.25 | 10 | 5/5 | 5/5 / 32 (10–53) | 5/5 / 21 (10–43) | 5/5 / 219 (76–649) | −12 | $1.12 |
+| **0.25** | **20** | **0/5** | 5/5 / 55 (27–83) | 5/5 / 53 (27–87) | 5/5 / 742 (332–1,316) | −11 | $1.07 |
+| 0.25 | 40 | 0/5 | 5/5 / 127 (72–186) | 5/5 / 101 (56–176) | 1/5 / 1,041 | −13 | $1.06 |
+| 0.5 | 5 | 5/5 | 5/5 / 18 (8–37) | 5/5 / 12 (8–19) | 5/5 / 147 (45–366) | −9 | $1.11 |
+| 0.5 | 10 | 0/5 | 5/5 / 51 (19–80) | 5/5 / 38 (19–55) | 5/5 / 687 (376–960) | −12 | $1.09 |
+| 0.5 | 20 | 0/5 | 5/5 / 141 (60–195) | 5/5 / 103 (35–214) | 0/5 | −11 | $1.05 |
+| 0.5 | 40 | 0/5 | 5/5 / 1,289 (216–2,857) | 5/5 / 286 (95–598) | 0/5 | −11 | $1.06 |
+
+- **The trade-off is the usual one, and the default sits at its knee.** Every setting with a smaller threshold than the default (h = 5 or 10 at k = 0.25, h = 5 at k = 0.5) raises a false alarm in all 5 no-drift streams. Every setting with a larger one is slower: doubling h to 40 roughly doubles the delay (101 against 53 calls on *both*).
+- **One other setting is as good:** k = 0.5, h = 10 also has no false alarm and is a little faster on *both* (38 against 53 calls), about the same on *new*. The choice of k and h was therefore not lucky, but it was not optimal either.
+- **New domains are detected by every setting**, in 5/5 runs. Only the OOS-only shift depends on the setting: slow settings miss it, which is acceptable for the reason given above.
+- **Accuracy and cost hardly depend on the setting** (−9 to −13 errors, $1.05–1.13 on *both*). False alarms cost money (the safe mode sends 250 calls to the LLM), not accuracy. The conclusions above do not depend on k and h.
+
 #### A fair comparison: strategies that differ only in when they recompile
 
 The `cusum` strategy above differed from `labels` in three ways at once: when it starts recompiling, a 250-call safe mode, and a rule that stops recompiling once recovery looks done. Its higher cost therefore cannot be attributed to detection. The comparison was confounded by those design choices.
@@ -525,6 +562,10 @@ Paired over 5 seeds:
 - **So below about 1,000, a smaller N only adds compiles; above it, N starts to cost accuracy.** With cheap compiles the small N wins; at $0.25/compile N = 2,000 is cheapest ($1.98 against $2.70 and $4.18), at about 7 answers. `alarm_only` sits past N = 2,000 on this trade-off: about the same accuracy, one compile, and timed just after the drift.
 - Only three values were tested, and only with a converged student. The main suite used N = 500 only.
 
+![compile price](figures/compile_price.png)
+
+*Total cost from call 4,001 to 10,000 under* both*, as a function of what one compile costs (lines: logistic-regression student, mean over 5 seeds; points: the one-seed LoRA check, with measured compile time). Made by `python -m jit.extras figure`; the values are in `runs/extras/compile_price.md`.*
+
 **Findings.**
 
 - **This is where detection pays off.** Once a compile costs more than about $0.06 and the student has converged, compiling only on an alarm is the cheapest strategy that still recovers accuracy:
@@ -613,7 +654,10 @@ Paired over 5 seeds:
 
 - **Setup:** one 151-way `choice` question per query; the options are the label names, with domain hints in their descriptions.
 - **Subset:** 350 stratified test queries (2 per intent plus 50 out-of-scope, so 14% out of scope against 18% in the full test split). CPU latency made the full split impractical.
-- **Accuracy:** it matches or beats the DeepSeek teacher on the same queries.
+- **Accuracy: it is as accurate as the DeepSeek teacher, not more.** On 350 queries the uncertainty is large (`python -m jit.extras decider`; results in `runs/extras/decider.md`):
+  - Decider 90.9% (318/350), 95% CI 87.4–93.4%; teacher 89.4% (313/350), 95% CI 85.8–92.2%.
+  - Paired on the same queries, the Decider is right where the teacher is wrong on 15 queries, and the reverse on 10. The difference is +1.4 points (95% CI −1.4 to +4.2); exact McNemar p = 0.42.
+  - So the two are indistinguishable here. A difference of 1–2 points would need a few thousand queries to resolve.
 - **Calibration:** its confidence is calibrated out of the box (ECE 0.054).
 
 ## Target-selection rule
@@ -669,7 +713,8 @@ Rule of thumb:
 - **Fitted ladder models** are written to `runs/models/{target}_s{seed}_n{N}.pkl` (138 models, 79 MB; `pickle.load` gives an object with `.predict(texts)`). They are not in the repository because they are regenerable; a rerun of the ladder reproduced every earlier accuracy exactly.
 - **Drift results are 5 seeds.** Differences between recompiling strategies are a few answers per 1,000 calls, so read the paired columns (how many seeds agree) rather than the means. Window-level numbers (250 calls) move by ±2–3 points from noise alone.
 - **Drift runs were made on a Mac with re-computed BGE embeddings.** Rerunning the no-drift stream on them gives 2 more teacher calls than the original (2,285 vs 2,283), with identical accuracy. The runtime changes for drift (new options, all off by default) reproduce the no-drift stream exactly on the same embeddings.
-- **CUSUM k and h were set once (0.25σ, 20) and not tuned.**
+- **CUSUM k and h were set once (0.25σ, 20) and not tuned.** A later sensitivity sweep ([CUSUM sensitivity](#cusum-sensitivity-were-k-and-h-lucky)) shows the default is the most sensitive h at k = 0.25 with no false alarm; the conclusions do not depend on it.
+- **The follow-up analyses** (CUSUM sweep, price sensitivity) ran on a Windows PC with recomputed embeddings. They reproduce the original detection delays and the no-drift stream exactly; error counts move by 1–2 answers.
 
 ## Reproduce
 
@@ -687,4 +732,9 @@ python -m jit.drift --suite expensive --seeds 0,1,2,3,4   # expensive compiles, 
 python -m jit.drift --suite gradual --seeds 0,1,2,3,4     # the same, with a 2,000-call ramp
 python -m jit.drift --suite lora --seeds 0                # the same with a LoRA student (needs peft; hours on CPU)
 python -m jit.drift --plot --seeds 0                  # figures/drift_*.png for seed 0 (needs matplotlib)
+python -m jit.drift --suite main --only cusum --seeds 0,1,2,3,4 --k 0.5 --h 10 --out runs/drift_cusum_sweep/k0.5_h10   # one cell of the CUSUM sweep (~10 min)
+python -m jit.extras sweep                            # CUSUM sweep table -> runs/extras/cusum_sweep.md
+python -m jit.extras figure                           # figures/compile_price.png (from saved drift results)
+python -m jit.extras decider                          # Decider vs teacher: confidence intervals, paired test
+python -m jit.extras prices                           # no-drift stream under other LLM and CPU prices (~2 min)
 ```
