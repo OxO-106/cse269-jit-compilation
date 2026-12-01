@@ -1,13 +1,20 @@
-# Overnight report: JIT AI compilation on CLINC150
+# Just-in-Time AI Compilation on CLINC150: Report
 
-*Written overnight from 2026-11-23 to 11-24 by Claude while Zihan was away. Everything below was run on this machine, and every number comes from files in `runs/`. Nothing is committed (there is no git repo yet).*
+*CSE 269 group project. Every number below comes from a file in `runs/`, and every experiment can be rerun from the cached teacher labels without API calls (see [Reproduce](#reproduce)).*
+
+**Question.** Can an LLM-backed intent classifier learn from its own call history, serving more and more calls from a small compiled student, without losing accuracy — and can it notice and recover when the traffic changes?
+
+**Answer in three lines.**
+1. **Yes, and it pays off quickly.** On a 6,000-call stream the runtime matches always-LLM accuracy (92.6% vs 92.2%) with 38% of the LLM calls, and breaks even after about 290 calls.
+2. **The best compile target depends on how many labels exist.** Escalate everything below about 100 labels, use kNN up to about 300, then an MLP head or logistic regression; LoRA gives the most savings when slow compiles are acceptable.
+3. **Drift detection pays off only when compiles are expensive.** With cheap compiles, always recompile. With expensive compiles and a converged student, compiling only on a CUSUM alarm is the cheapest strategy that still recovers.
 
 ## TL;DR
 
 - **The teacher labelled all 23,845 CLINC150 queries** (DeepSeek-V4.1-Flash economy on Volcengine), with 0 failed calls.
   - Accuracy against ground truth is **90.5% on test**: 90.4% in-scope; out-of-scope recall 90.5%, out-of-scope precision 83.0%.
   - Every query is in the cache, so the experiments below cost nothing to rerun.
-  - The run used 51.5M input and 0.9M output tokens, which is **$12.17 at list price**. Your plan is a flat monthly subscription, so the real cost was AFP quota.
+  - The run used 51.5M input and 0.9M output tokens, which is **$12.17 at list price**. The account used a flat monthly plan, so this is a hypothetical pay-per-token cost.
 - **Compile-target ladder** (5 seeds; LoRA 3 seeds), evaluated on all 5,500 test queries against ground truth:
   - **Small N is limited by label coverage, not by the model.** N=10 covers only 10 of 151 labels, so every target is about 5% accurate.
   - **Among the fast targets, the MLP head is best from N=100 to 1,000**: 34% at N=100, 57% at N=300, 77% at N=1,000.
@@ -20,7 +27,7 @@
   - 21% of LLM calls at N=300 (kNN or MLP; 28% with LoRA)
   - 46–56% at N=1,000 (logistic regression or MLP; 64% with LoRA)
   - **68–73% at N=3,000** (MLP or logistic regression; 76% with LoRA)
-  - Single seeds still slip past 0.5 points (up to 3 of 5 at N=3,000). Choosing τ on val *as is* (only 3% out of scope) overshoots: test accuracy falls 1.2–1.9 points at N=3,000. An earlier draft picked τ on test; that version is kept below as an upper bound.
+  - Single seeds still slip past 0.5 points (up to 3 of 5 at N=3,000). Choosing τ on val *as is* (only 3% out of scope) overshoots: test accuracy falls 1.2–1.9 points at N=3,000. Picking τ on test is kept below only as an upper bound.
 - **End-to-end runtime on a 6,000-call stream:**
   - Logistic regression at τ=0.8 reached **92.6% accuracy**, against 92.2% for always-LLM.
   - It made **38% of the LLM calls** and cost **$1.22 instead of $3.13**.
@@ -40,9 +47,9 @@
   - On a 350-query stratified test subset it scored **90.9%**. The LLM teacher scored 89.4% on the same queries.
   - It is well calibrated (ECE 0.054), and at τ=0.8 it answers 71% of queries itself with 98.4% accuracy.
   - The catch is speed: **about 12 s per query on this CPU**. The model README quotes about 62 ms on an H100.
-  - This changes the story of the project; see [Discussion](#discussion-and-suggested-next-steps).
+  - This raises the question of what compiling is for; see [Discussion](#discussion-and-open-questions).
 
-## What was built (all in `code/jit/`)
+## What was built (all in `jit/`)
 
 | File | What it does |
 |---|---|
@@ -50,7 +57,7 @@
 | `teacher.py` | The teacher `@ai_function`, with two backends selected by `JIT_TEACHER`: `volc` (DeepSeek, the default) or `bedrock` (Haiku 4.5) |
 | `teacher_cache.py` | SQLite response cache plus a JSONL call log (query, label, model, prompt hash, cache hit, latency, tokens, cost, attempts, error) |
 | `label_pool.py` | Labels whole splits through the cache, with concurrency and retries |
-| `sanity.py` | Teacher-vs-ground-truth check on a stratified val sample (step 6) |
+| `sanity.py` | Teacher-vs-ground-truth check on a stratified val sample |
 | `embed.py` | Embeds every query once with bge-small-en-v1.5 (CPU, 42 s) and caches the vectors |
 | `students.py` | Compile targets (exact cache, semantic cache, logistic regression, MLP head) and `Calibrated` temperature scaling |
 | `lora.py` | LoRA target: rank-8 adapters on bge-small's attention plus a prototype-initialised cosine head, trained on CPU |
@@ -59,9 +66,11 @@
 | `ladder.py` | The compile-target ladder experiment |
 | `stream_demo.py` | The runtime on a time-ordered stream, with cost accounting and N\* |
 | `decider_baseline.py` | Zero-shot Strands Decider (v2 E2B, CPU) |
+| `drift.py` | Drift experiments: domain split, drift injection, recompile strategies, aggregation over seeds, drift figures |
+| `cusum.py` | One-sided CUSUM detector over escalation, low confidence and audit disagreement |
 | `analyze.py`, `plots.py` | Tables (`runs/tables.md`) and figures (`figures/*.png`) |
 
-The code had no test suite beyond these runnable checks; the smoke tests are each module's `__main__`.
+There is no separate test suite; each module's `__main__` is a runnable smoke test.
 
 ## Setup details
 
@@ -71,12 +80,13 @@ The code had no test suite beyond these runnable checks; the smoke tests are eac
   - Median latency is about 2.1 s per call. Throughput with 12 concurrent calls was about 4.8 queries/s, with occasional rate limits that the client retries absorbed.
 - **Prices:**
   - List price ¥1.6 / ¥6.4 per million input/output tokens (peak period), converted at 7.1 CNY/USD, which is about $0.00052 per call.
-  - This is a hypothetical pay-per-token price. Your plan is flat, so cost comparisons use list price.
+  - This is a hypothetical pay-per-token price. The account used a flat plan, so all cost comparisons use list price.
 - **Training stream for the ladder:** the train split in a seeded random order. The first N queries, with *teacher* labels (never ground truth), train each target.
 - **Evaluation:** the full test split (5,500 queries, 1,000 of them out of scope), scored against *ground truth*. Teacher agreement is also logged (`agree_teacher`).
 - **Gated metrics:** the student answers if its calibrated confidence ≥ τ and it did not predict `oos`; otherwise the teacher's cached label is used.
-- **Hardware:** i9-14900F CPU (no GPU), 32 GB RAM.
-  - Compile times were measured while other jobs (the Decider, LoRA) shared the CPU, so treat them as rough.
+- **Hardware:** no GPU was used anywhere.
+  - The ladder, the no-drift stream and the Decider baseline ran on an i9-14900F CPU with 32 GB RAM. Compile times there were measured while other jobs (the Decider, LoRA) shared the CPU, so treat them as rough.
+  - The drift experiments ran on a separate Mac, with re-computed BGE embeddings (see [Caveats](#caveats)).
 
 ## Results
 
@@ -162,9 +172,9 @@ Per seed, τ is the threshold with the most val coverage whose val system accura
 | 1000 | 0% / +0.0 / 0 of 5 | 43% / -0.4 / 1 of 5 | 46% / -0.2 / 0 of 5 | 62% / -1.2 / 5 of 5 | 67% / -0.3 / 1 of 3 | LoRA |
 | 3000 | 0% / +0.0 / 0 of 5 | 53% / -0.4 / 1 of 5 | 76% / -1.2 / 5 of 5 | 75% / -1.9 / 5 of 5 | 81% / -1.9 / 3 of 3 | Semantic cache (kNN) |
 
-#### Oracle: τ chosen on test (upper bound, as in the first draft)
+#### Oracle: τ chosen on test (upper bound only)
 
-Upper bound only: τ is picked per (target, N) by looking at test results. The val-chosen tables below are the honest numbers.
+Upper bound only: τ is picked per (target, N) by looking at test results. The val-chosen tables above are the honest numbers.
 
 | N | Exact cache | Semantic cache (kNN) | Logistic regression | MLP head | LoRA | best target |
 |---|---|---|---|---|---|---|
@@ -239,7 +249,7 @@ With the gate's escalate-oos rule, out-of-scope queries the student labels `oos`
 
 ### Drift and recovery (7,000-call stream, drift at call 3,001)
 
-*Added 2026-11-27 (Shuchang's part). Code: `jit/drift.py`, `jit/cusum.py`; results: `runs/drift/s<seed>/` and `runs/drift/aggregate.md`. The detailed tables and figures are seed 0; conclusions come from [five seeds](#five-seeds).*
+*Code: `jit/drift.py`, `jit/cusum.py`; results: `runs/drift/s<seed>/` and `runs/drift/aggregate.md`. The detailed tables and figures are seed 0; conclusions come from [five seeds](#five-seeds).*
 
 **Setup.**
 
@@ -455,9 +465,9 @@ Paired differences against `labels` (same seed and stream), errors vs always-LLM
 - **Skipping compiles saves almost nothing here.** Before the drift, `labels` compiled once and spent *less* than the frozen student ($0.152 against $0.161), because the better student escalates less.
 - **Conclusion for cheap compile targets: always recompile.** Detection-triggered recompilation can only pay off when compiles are expensive enough to outweigh the value of continued learning. Two settings would show that: an expensive target such as LoRA, and a student that has stopped improving.
 
-**What my design choices did to these results:**
+**What our design choices did to these results:**
 
-- **The divergence point (call 2,000) favours always recompiling.** I chose it without tuning. At that point the student has only about 1,270 labels and is still improving. With a later divergence point and a more converged student, the cost of staying frozen when nothing happens would be smaller.
+- **The divergence point (call 2,000) favours always recompiling.** It was chosen without tuning. At that point the student has only about 1,270 labels and is still improving. With a later divergence point and a more converged student, the cost of staying frozen when nothing happens would be smaller.
 - **The detector's reference window is earlier** (calls 1,001–2,000) than in the main suite. That made it slower to alarm (77 against 53 calls on *both*) and blind to the OOS-only shift (0/5 against 4/5).
 - **Compile cost is charged at real CPU time for logistic regression**, about $0.001 per compile. Under a more expensive target, the ranking could change.
 
@@ -524,7 +534,7 @@ Paired over 5 seeds:
 - **With cheap compiles the ranking reverses.** `alarm_only` is then the most expensive recovering strategy, because one compile does not cover the new domains well.
 - **So the answer to "drift-triggered or fixed-interval?" depends on two things:** the price of a compile against an LLM call, and whether the student is still improving. With cheap compiles or a still-learning student, compile continuously. With expensive compiles and a converged student, compile on detection.
 
-**What my design choices did to these results:**
+**What our design choices did to these results:**
 
 - **The compile prices are assumed.** `alarm_only` beats `fixed 2000` once a compile costs more than about $0.06. That break-even, not any single price, is the result.
 - **The alarm response is a single compile, chosen to match the `fixed N + alarm` response.** This limits recovery: new-domain queries still go to the LLM 83–91% of the time. A second compile after more labels would probably recover more, at one more compile's price.
@@ -555,9 +565,9 @@ Paired over 5 seeds:
 
 **What this means.** A gradual drift makes CUSUM slower but not useless: it still fires on every drifted stream and the conclusion from the abrupt case holds. The default label-count trigger does not react faster here either; it simply never stops compiling.
 
-**What my design choices did to these results:**
+**What our design choices did to these results:**
 
-- **I expected an early alarm to hurt `alarm_only`,** because its one compile would come before most new-domain labels exist. It did not hurt much: the alarm came late enough that the compile saw 15–26% new-domain traffic. A slower ramp (or a smaller h) would make the alarm earlier relative to the drift and could break this; only one ramp length (2,000 calls) was tested.
+- **We expected an early alarm to hurt `alarm_only`,** because its one compile would come before most new-domain labels exist. It did not hurt much: the alarm came late enough that the compile saw 15–26% new-domain traffic. A slower ramp (or a smaller h) would make the alarm earlier relative to the drift and could break this; only one ramp length (2,000 calls) was tested.
 - **The absolute error numbers are not comparable with the abrupt suite**, because less traffic is drifted during the ramp. Compare strategies within a suite.
 - **No re-arming** is a larger limitation here than in the abrupt case: a ramp that kept going after the compile would get no further response.
 
@@ -581,7 +591,7 @@ Paired over 5 seeds:
 - **Freezing a LoRA student is much worse than freezing logistic regression:** 38 errors more than always-LLM (logistic regression: +6). The frozen LoRA student serves 5.7% of new-domain queries with a wrong label, so it is confidently wrong on domains it has never seen. `alarm_only` gets 29 more answers right than `frozen`.
 - **One LoRA compile recovers much more than one logistic-regression compile:** after it, 66% of new-domain queries still go to the LLM (logistic regression: 83–91%). So `alarm_only` is also no more expensive in LLM calls than `fixed 2000` here; its compile comes about 500 calls after the drift, while the first scheduled compile comes at the drift point, before any new-domain labels.
 
-**What my design choices did to these results:**
+**What our design choices did to these results:**
 
 - **One seed.** Accuracy differences of a few answers cannot be separated from noise; only the large gaps (frozen vs. the others, and the compile cost) are reliable.
 - **τ = 0.8 was kept from logistic regression** so that only the target changes. The ladder chose 0.5–0.85 for LoRA at N = 300–3,000, so a lower τ might serve more, and serve more wrong.
@@ -606,7 +616,7 @@ Paired over 5 seeds:
 - **Accuracy:** it matches or beats the DeepSeek teacher on the same queries.
 - **Calibration:** its confidence is calibrated out of the box (ECE 0.054).
 
-## Target-selection rule (draft)
+## Target-selection rule
 
 Pick the target by how many teacher labels N have accumulated and how much CPU time each recompile may take. Then pick τ on held-out teacher-labelled queries whose out-of-scope share matches the traffic you expect. "Avoided" below is test LLM calls saved at the val-chosen τ, with val reweighted to 18% out of scope.
 
@@ -625,60 +635,54 @@ Rule of thumb:
 - Upgrade to LoRA when recompiles are rare (a stable distribution) and 3–18 more points of avoided calls are worth minutes of CPU per compile.
 - Never hard-code τ: choose it on held-out data whose out-of-scope share matches deployment. Raise it when serving an in-scope label to an out-of-scope query is costly; at τ=0.8, N≥1,000, that happens to 3–8% of out-of-scope queries.
 
-## Discussion and suggested next steps
+## Discussion and open questions
 
-1. **The Decider result changes what "compiling" is for.**
-   - A 2B-parameter decision model, given no training examples, is about as accurate as the LLM teacher on this task and is better calibrated.
-   - On a GPU it would answer in tens of milliseconds, about 30× faster than the API teacher.
-   - Possible framings:
+1. **What is compiling for, if a zero-shot model is this good?**
+   - A 2B-parameter decision model (Strands Decider), given no training examples, is about as accurate as the LLM teacher on this task (90.9% vs 89.4% on 350 queries) and better calibrated.
+   - On a GPU it would answer in tens of milliseconds, about 30× faster than the API teacher. On our CPU it takes about 12 s per query, slower than the API, so on this hardware the compiled student is still the only fast tier.
+   - Possible framings, none tested here:
      - a three-tier runtime: compiled student → Decider → LLM;
      - the Decider as the teacher;
      - the Decider as a compile target that needs zero examples.
-   - It's worth discussing with Shuchang and the instructor. It also reframes the cost story: Decider on CPU is about 12 s per query, which is slower than the API.
-2. **Getting the Decider latency down.**
-   - The 151 options make every prompt long, and that dominates the CPU time.
-   - Two-stage prompting would cut it: 10 domains first, then about 15 intents within the domain.
-   - A GPU would also fix it.
-3. **Pick operating points per N for the final plots** from the val-chosen τ (reweighted). The rule above is a draft. A larger or freshly sampled calibration set with realistic out-of-scope share would make τ selection less noisy.
-4. **Hand-off to Shuchang.**
-   - `JITFunction` in `runtime.py` is the shared runtime. The drift work can wrap a stream around it and read `jit.log` (per-call source, confidence, version) and `jit.compiles`.
-   - `TeacherTable` gives free, deterministic teacher labels for every CLINC150 query.
-   - Shuchang's part (the 7-of-10-domain split, drift injection, CUSUM detection, and recovery) is now built; see [Drift and recovery](#drift-and-recovery-7000-call-stream-drift-at-call-3001). Next steps there:
-     - a gradual shift is now tested ([Gradual drift](#gradual-drift)); repeated drifts with re-arming are not;
-     - re-choosing τ after each recompile.
-5. **Teacher choice.**
-   - A Haiku 4.5 comparison was not run, because the AWS `aws login` session had expired.
-   - The DeepSeek teacher is good enough (90.5%), but its out-of-scope precision is its weak point (83%).
-6. **Housekeeping.**
-   - `api-key.txt` lives in `D:\269`; keep it out of any repo you create.
-   - The original copies in Box (`C:\Users\oxocz\Box\26AU\CSE269\code`) still exist and are now stale.
-   - The `.gitignore` should cover `runs/`, `.venv/` and `api-key.txt`.
+   - Its latency could be cut with two-stage prompting (10 domains first, then about 15 intents within the domain), since the 151 options make every prompt long.
+2. **When to recompile.** The drift results reduce to one rule: compile continuously when compiles are cheap or the student is still improving, and compile on a detector alarm when compiles are expensive and the student has converged. The break-even is about $0.06 per compile for an abrupt drift and about $0.03 for a gradual one (with logistic regression; one LoRA seed agrees).
+3. **Choosing τ.** τ must be chosen on held-out data whose out-of-scope share matches deployment; choosing it on CLINC150's val split as is overshoots. A larger, freshly sampled calibration set would make the choice less noisy, and τ is currently not re-chosen after each recompile.
+4. **Teacher choice.** The DeepSeek teacher is good enough (90.5%), but its out-of-scope precision is its weak point (83%). A comparison with a second teacher (Haiku 4.5, already supported by `teacher.py`) was not run.
+
+### Not done (future work)
+
+- More seeds for the LoRA drift check (one seed takes about 2.5 hours of CPU).
+- Repeated drifts, with the detector re-arming, and slower ramps under expensive compiles.
+- A stronger alarm response than a single compile, for example a second compile after more new labels.
+- Re-choosing τ after each recompile.
+- The Decider on the full test split, and on a GPU.
+- A second teacher.
 
 ## Caveats
 
 - **Compile times are noisy.** Jobs shared the CPU.
 - **The Decider numbers come from a 350-query subset**, not the full test split.
-- **Costs are hypothetical list prices** at an assumed exchange rate. The first ~510 teacher calls (smoke tests and the step-6 sanity check) have no cost recorded; that is about $0.27.
+- **Costs are hypothetical list prices** at an assumed exchange rate, and compile time is charged at an assumed $1/hour of CPU. The expensive-compile prices are assumed, except in the LoRA check, where compile time is measured. The first ~510 teacher calls (smoke tests and the teacher sanity check) have no cost recorded; that is about $0.27.
 - **Small-N ladder results vary across seeds**: N=10 and N=30 have only 10 and 27 labels seen. The std columns show it.
 - **LoRA is CPU-trained with a fixed step budget**, with no hyperparameter search.
 - **Threshold selection uses CLINC150's val split**, which has a different out-of-scope share from test. The reweighted selection assumes the deployment knows its out-of-scope rate (18% here).
-- **Every fitted model is saved** in `runs/models/{target}_s{seed}_n{N}.pkl` (138 models, 79 MB; `pickle.load` gives an object with `.predict(texts)`). A rerun of the ladder reproduced every earlier accuracy exactly.
-
+- **Fitted ladder models** are written to `runs/models/{target}_s{seed}_n{N}.pkl` (138 models, 79 MB; `pickle.load` gives an object with `.predict(texts)`). They are not in the repository because they are regenerable; a rerun of the ladder reproduced every earlier accuracy exactly.
 - **Drift results are 5 seeds.** Differences between recompiling strategies are a few answers per 1,000 calls, so read the paired columns (how many seeds agree) rather than the means. Window-level numbers (250 calls) move by ±2–3 points from noise alone.
 - **Drift runs were made on a Mac with re-computed BGE embeddings.** Rerunning the no-drift stream on them gives 2 more teacher calls than the original (2,285 vs 2,283), with identical accuracy. The runtime changes for drift (new options, all off by default) reproduce the no-drift stream exactly on the same embeddings.
 - **CUSUM k and h were set once (0.25σ, 20) and not tuned.**
 
 ## Reproduce
 
-From `D:\269\code`, using `.venv\Scripts\python.exe`. Every step reads the caches, so no API calls are needed:
+From the repository root, in a Python virtual environment with the project's dependencies installed. The teacher cache (`runs/teacher_cache.sqlite`) is in the repository, so no API calls are needed. `jit/data.py` downloads CLINC150, and the first run embeds every query with bge-small-en-v1.5 (about 42 s on CPU):
 
 ```
 python -m jit.ladder                                  # 4 embedding targets x 5 seeds x 6 sizes (~40 min)
 python -m jit.ladder --targets lora --seeds 0,1,2 --out ladder_lora_v2.jsonl   # LoRA (~3 h on CPU)
 python -m jit.stream_demo --target logreg --tau 0.8
-python -m jit.decider_baseline                        # needs HF_HOME=D:\269\hf_cache (model is 9.6 GB)
+python -m jit.decider_baseline                        # downloads the Decider model (9.6 GB); set HF_HOME to choose where
 python -m jit.analyze && python -m jit.plots
 python -m jit.drift --seeds 0,1,2,3,4                 # drift: per seed, warm-up + 20 runs; then aggregate (~15 min)
+python -m jit.drift --suite uniform --seeds 0,1,2,3,4     # fair comparison: strategies differ only in when they recompile
 python -m jit.drift --suite expensive --seeds 0,1,2,3,4   # expensive compiles, converged student
 python -m jit.drift --suite gradual --seeds 0,1,2,3,4     # the same, with a 2,000-call ramp
 python -m jit.drift --suite lora --seeds 0                # the same with a LoRA student (needs peft; hours on CPU)
