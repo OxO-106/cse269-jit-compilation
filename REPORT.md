@@ -25,6 +25,17 @@
   - Logistic regression at τ=0.8 reached **92.6% accuracy**, against 92.2% for always-LLM.
   - It made **38% of the LLM calls** and cost **$1.22 instead of $3.13**.
   - The break-even point is **N\* ≈ 290 calls**. Compile time is charged in that cost.
+- **Drift and recovery** ([details](#drift-and-recovery-7000-call-stream-drift-at-call-3001)): 3 unseen domains plus out-of-scope traffic rising from 2% to 15%, at call 3,001 of 7,000.
+  - The results below are over 5 seeds, each with different held-out domains.
+  - A frozen student falls **28 ± 17 correct answers** (of 4,000) behind recompiling, and is worse in every seed. It confidently mislabels 0.5–6% of new-domain queries, depending on which domains are new.
+  - CUSUM on student confidence **detects new domains in every run, after 27–87 calls**, with no false alarm in 5 × 4,000 no-drift calls.
+  - Any recompilation recovers to always-LLM accuracy at **47–52% of its cost**.
+  - The default label-count trigger is already a strong, implicitly drift-adaptive baseline, and a fixed interval does the same.
+  - Adding the detector and its safe mode on top does not change accuracy measurably (p ≥ 0.15 on *both*) and costs $0.04–0.06 more. Without the safe mode it costs the same as the default.
+  - In a fair comparison, where strategies differ only in *when* they recompile, starting to recompile at the CUSUM alarm matches always recompiling once drift happens.
+  - When nothing alarms, waiting is worse: 22 ± 12 answers behind and $0.14 more with no drift, because the student is still improving.
+  - With cheap compiles (about $0.001 each), always recompile.
+  - **With expensive compiles and a converged student, compiling only on a CUSUM alarm is the cheapest strategy that still recovers.** At $0.25/compile it costs $1.61, against $1.98 for the cheapest fixed schedule, with the same accuracy. It is 15 answers ahead of freezing in every seed. See [expensive compiles](#when-compiles-are-expensive-and-the-student-has-stopped-improving).
 - **Zero-shot Strands Decider is a very strong baseline.**
   - On a 350-query stratified test subset it scored **90.9%**. The LLM teacher scored 89.4% on the same queries.
   - It is well calibrated (ECE 0.054), and at τ=0.8 it answers 71% of queries itself with 98.4% accuracy.
@@ -226,6 +237,358 @@ With the gate's escalate-oos rule, out-of-scope queries the student labels `oos`
 - **N\* is about 290 calls**, roughly the first recompile after 250 teacher labels. After that the JIT system is cheaper and stays cheaper.
 - **Costs and labels:** the stream uses *train* queries, so ground truth is available. The teacher is charged at list price per call, and compile time at an assumed $1/hour of CPU.
 
+### Drift and recovery (7,000-call stream, drift at call 3,001)
+
+*Added 2026-11-27 (Shuchang's part). Code: `jit/drift.py`, `jit/cusum.py`; results: `runs/drift/s<seed>/` and `runs/drift/aggregate.md`. The detailed tables and figures are seed 0; conclusions come from [five seeds](#five-seeds).*
+
+**Setup.**
+
+- **Warm-up, calls 1–3,000:** train-split queries from 7 domains, plus 2% out of scope. The runtime starts empty and runs with logistic regression, τ=0.8, the default trigger of one recompile per 250 new teacher labels, and 3% audits. It compiled 6 times, and the LLM share over its last 1,000 calls was 26%.
+- **Drift, calls 3,001–7,000:** abrupt. The 3 held-out domains are `auto_and_commute`, `small_talk` and `work`, drawn with seed 0. Four conditions:
+  - *none*: no change;
+  - *new*: 30% of in-scope traffic comes from the 3 new domains (uniform traffic over all 10 domains);
+  - *oos*: the out-of-scope share rises from 2% to 15%;
+  - *both*: both changes at once.
+- **Shared random numbers:** all conditions use the same draws, and every strategy continues from one copy of the warm-up state.
+- **Out-of-scope pool:** train, val and test OOS queries merged, since train alone has only 250.
+- **Strategies after the drift point:**
+  - *frozen*: no recompiles.
+  - *fixed*: a recompile every 500 calls.
+  - *labels*: the runtime default, a recompile every 250 new teacher labels.
+  - *cusum*: frozen until the detector alarms. Then safe mode (all calls to the LLM) for 250 calls, a recompile, and a recompile every 250 new labels until one no longer lowers the LLM share by 2 points. Then the detector takes a new 500-call reference and re-arms.
+  - *oracle*: the same recovery, started at the true drift point.
+  - *labels_cusum*: the default trigger keeps running, and the detector adds the alarm, safe mode and the immediate recompile.
+  - *\*_val*: holdout validation (below).
+- **CUSUM detector:** one-sided, with k=0.25σ and h=20, both fixed before any run. It watches three runtime signals: escalation (0/1), 1 − confidence, and audit disagreement. The reference is the last 1,000 warm-up calls. No ground truth is used except for scoring.
+- **Costs:** the same list-price teacher cost and $1/hour of CPU for compiles as the no-drift stream.
+
+![drift strategies](figures/drift_strategies.png)
+
+**A frozen student under each shift** (calls 3,001–7,000)
+
+| condition | LLM share | wrong student answers (share of all calls) | new-domain queries sent to LLM | new-domain queries answered wrong by the student | errors vs always-LLM |
+|---|---|---|---|---|---|
+| none | 24% | 1.9% | – | – | −28 |
+| new | 45% | 3.3% | 93% | **6.9%** | **+61** |
+| oos | 34% | 2.1% | – | – | −14 |
+| both | 52% | 3.0% | 94% | **6.3%** | **+56** |
+
+- **New domains are what hurts.**
+  - The frozen student sends 93–94% of new-domain queries to the LLM, which is the safe reaction.
+  - It answers the other 6–7% itself, and nearly all of those answers are wrong: confidently mapped to an intent it has seen.
+  - That costs about 60 correct answers over 4,000 calls (1.5 points).
+- **More out-of-scope traffic only costs money.** The gate escalates every predicted `oos` (97% of OOS queries reach the LLM), so accuracy holds while the LLM share rises from 24% to 34%.
+
+![frozen](figures/drift_frozen.png)
+
+**Detection** (CUSUM alone; the first alarm after the drift point)
+
+| condition | delay (calls) | signal that fired |
+|---|---|---|
+| none | no alarm in 4,000 calls | – |
+| new | **54** | low confidence |
+| oos | 959 | escalation |
+| both | **59** | low confidence |
+
+- **The confidence signal catches new domains within about 60 calls.** By then only about 15 new-domain queries have arrived.
+- **No false alarm on the 4,000-call no-drift control.**
+- **The OOS-only shift is detected late**, through the escalation rate. That is acceptable: the gate already sends that traffic to the LLM.
+- **Audits never fired first.** They sample only queries the student answers itself, and 3% of those is too few to beat the confidence signal.
+
+**Strategies under *both*** (calls 3,001–7,000; always-LLM: 92.6%, $2.09)
+
+| strategy | accuracy | errors vs always-LLM: all / first 1,000 calls | LLM share | new domains: to LLM / answered wrong | compiles | cost |
+|---|---|---|---|---|---|---|
+| frozen | 91.2% | +56 / +15 | 52% | 94% / 6.3% | 0 | $1.08 |
+| fixed (every 500 calls) | 92.6% | +2 / +8 | 46% | 60% / 1.9% | 8 | $0.96 |
+| labels (default) | 92.6% | −1 / +7 | 46% | 59% / 1.7% | 7 | **$0.96** |
+| cusum | 92.3% | +11 / +3 | 52% | 78% / 2.2% | 2 | $1.09 |
+| oracle | 92.2% | +17 / +6 | 52% | 77% / 2.5% | 2 | $1.08 |
+| **labels_cusum** | 92.6% | **−1 / +3** | 48% | 60% / **1.4%** | 8 | $1.00 |
+| labels_val | 92.5% | +5 / +8 | 47% | 65% / 1.8% | 7 (1 rejected) | $1.00 |
+| cusum_val | 92.1% | +19 / +3 | 56% | 93% / 3.0% | 2 (1 rejected) | $1.18 |
+
+The other conditions (errors vs always-LLM / cost):
+
+| condition | labels | cusum | labels_cusum |
+|---|---|---|---|
+| new | +6 / $0.65 | −15 / $0.72 | −18 / $0.72 |
+| oos | −20 / $0.79 | −15 / $0.84 | −16 / $0.93 |
+| none | −35 / $0.47 | −28 / $0.51 (no alarm) | −35 / $0.47 (no alarm) |
+
+![drift cost](figures/drift_cost.png)
+
+The tables above are seed 0. Seed 0 turned out to be the run where freezing hurt most. Conclusions are drawn from the five-seed results below.
+
+#### Five seeds
+
+Seeds 0–4 each draw a different set of 3 held-out domains: {work, small_talk, auto_and_commute}, {banking, credit_cards, kitchen_and_dining}, {auto_and_commute, banking, utility}, {credit_cards, home, utility}, {banking, home, kitchen_and_dining}. Each seed also has its own stream order. Full tables are in `runs/drift/aggregate.md`.
+
+**Under *both***, mean ± sd over 5 seeds (always-LLM: 92.6%, $2.09):
+
+| strategy | accuracy | errors vs always-LLM: all / first 1,000 calls | LLM share | new domains: to LLM / answered wrong | compiles | cost |
+|---|---|---|---|---|---|---|
+| frozen | 91.9 ± 0.5% | +17 ± 24 / +3 ± 8 | 55% | 97% / 3.0 ± 2.2% | 0 | $1.15 |
+| fixed | 92.6 ± 0.4% | −10 ± 13 / +1 ± 7 | 47% | 60% / 1.7% | 8 | $0.99 |
+| labels (default) | 92.6 ± 0.4% | −12 ± 14 / +0 ± 7 | 47% | 60% / 1.7% | 7.4 | **$0.99** |
+| cusum | 92.6 ± 0.4% | −10 ± 16 / −2 ± 5 | 51% | 67 ± 7% / 1.6% | 4.0 | $1.07 |
+| oracle | 92.5 ± 0.3% | −8 ± 15 / +1 ± 6 | 52% | 71 ± 9% / 1.8% | 3.4 | $1.08 |
+| labels_cusum | 92.6 ± 0.4% | −12 ± 13 / **−2 ± 5** | 49% | 59% / **1.5%** | 8.2 | $1.03 |
+| labels_val | 92.5 ± 0.3% | −7 ± 12 / +1 ± 7 | 48% | 66% / 1.5% | 7.6 | $1.02 |
+| labels_cusum_nosafe | 92.6 ± 0.4% | −12 ± 13 / −1 ± 5 | 47% | 60% / 1.5% | 8.2 | $0.99 |
+| cusum_nosafe | 92.5 ± 0.3% | −7 ± 14 / −1 ± 6 | 54% | 86 ± 7% / 1.4% | 2.2 | $1.13 |
+
+`*_nosafe`: on an alarm, recompile at once and keep serving from the student. There is no 250-call safe mode.
+
+**Detection** (CUSUM, 5 seeds):
+
+| condition | seeds with an alarm | delay, mean (range) |
+|---|---|---|
+| none | **0/5** (no false alarm in 5 × 4,000 calls) | – |
+| new | 5/5 | 57 (35–83) calls |
+| both | 5/5 | 53 (27–87) calls |
+| oos | 4/5 | 757 (373–959) calls |
+
+**Paired differences**: a − b on the same seed and stream, mean ± sd, with the number of seeds where a is better.
+
+| a − b | condition | errors vs always-LLM | first 1,000 calls | new domains answered wrong | cost |
+|---|---|---|---|---|---|
+| frozen − labels | both | +28 ± 17 (0/5) | +3 ± 5 (2/5) | +1.3 ± 2.1% (1/5) | +$0.17 (0/5) |
+| fixed − labels | both | +1 ± 2 (1/5) | +1 ± 1 (1/5) | +0.1 ± 0.2% (1/5) | $0.00 |
+| labels_cusum − labels | both | −1 ± 4 (1/5) | −2 ± 3 (4/5) | −0.1 ± 0.3% (3/5) | +$0.04 (0/5) |
+| labels_cusum − labels | new | −7 ± 9 (**5/5**) | −4 ± 3 (**5/5**) | −0.5 ± 0.9% (4/5) | +$0.06 (0/5) |
+| cusum − labels | both | +2 ± 7 (2/5) | −2 ± 3 (4/5) | −0.1 ± 0.3% (4/5) | +$0.08 (0/5) |
+| oracle − cusum | both | +2 ± 5 (1/5) | +2 ± 2 (0/5) | +0.2 ± 0.2% (0/5) | +$0.01 (4/5) |
+| labels_val − labels | both | +5 ± 2 (0/5) | +0 ± 1 (2/5) | −0.1 ± 0.2% (3/5) | +$0.03 (0/5) |
+| labels_cusum_nosafe − labels_cusum | both | +1 ± 4 (2/5) | +1 ± 2 (2/5) | 0.0 ± 0.3% (1/5) | −$0.04 (5/5) |
+| labels_cusum_nosafe − labels_cusum | new | +5 ± 9 (1/5) | +2 ± 2 (1/5) | +0.3 ± 0.4% (1/5) | −$0.05 (5/5) |
+| cusum_nosafe − cusum | both | +3 ± 6 (2/5) | +1 ± 2 (2/5) | −0.2 ± 0.6% (2/5) | +$0.07 (1/5) |
+
+**Findings** (5 seeds):
+
+- **Recompiling after drift matters; freezing loses in every seed.**
+  - The frozen student is 28 ± 17 correct answers behind the default trigger over 4,000 calls (0/5 seeds better) and costs $0.17 more.
+  - How much freezing hurts depends on which domains are new. Under *both*, the new-domain confident-error rate ranges from 0.5% (seed 1: banking, credit cards, kitchen) to 6.3% (seed 0); seed 0 is the worst case.
+  - Every recompiling strategy ends at always-LLM accuracy (92.5–92.6%) at 47–52% of its cost.
+- **CUSUM on student confidence is a reliable detector.**
+  - It alarmed in 10/10 runs with new domains, after 27–87 calls.
+  - It never alarmed in the 5 no-drift controls.
+  - An OOS-only rise is caught late, if at all (4/5, after 373–959 calls), through the escalation rate. That is acceptable, because the gate already escalates predicted `oos`.
+- **The default label-count trigger is a strong baseline, and the fixed interval is the same in practice.**
+  - The two differ by about 1 answer and $0.00.
+  - The label trigger's recompile interval shrinks after the drift on its own, because more calls escalate.
+- **Detection does not measurably change accuracy here.**
+  - Adding the detector and its safe mode to the default trigger (`labels_cusum` − `labels`) gives −2 ± 3 errors in the first 1,000 calls on *both*. That is a paired t-test p = 0.15 and a sign test p = 0.38, which is indistinguishable from zero.
+  - On *new* it gives −4 ± 3, with p = 0.03, which does not survive correction for the number of comparisons made here.
+  - What is measurable is the price: +$0.04–0.06 in every seed.
+  - The gain has a ceiling by construction. A 250-call safe mode can only replace the student's answers on about 110 calls, and the student is wrong on only a handful of them. Its high-confidence answers on old domains are often *more* accurate than the teacher's.
+- **The safe mode is not worth its cost when a continuous trigger is running.**
+  - Removing it (`labels_cusum_nosafe`) saves $0.04–0.05 in every seed.
+  - It changes errors by +1 ± 4 on *both* and +5 ± 9 on *new*, again indistinguishable from zero.
+  - Without the safe mode, `labels_cusum_nosafe` is essentially the default trigger plus one extra compile at the alarm ($0.99 against $0.99).
+  - The detector's value in this setting is knowing *that* and *when* the traffic changed, not accuracy or cost.
+- **Recompiling only during detector-triggered recovery (`cusum`) is a weaker design.** *This comparison is confounded by design choices; see [the fair comparison](#a-fair-comparison-strategies-that-differ-only-in-when-they-recompile) below.*
+  - It matches the errors but costs +$0.08 (0/5 seeds cheaper). The cost has two halves:
+    - the safe mode, about $0.04, which is what `labels_cusum` pays over `labels`;
+    - a recovery that stops while new-domain queries still go to the LLM 67% of the time, against 60% for continuous triggers. It made 4.0 compiles against 7.4.
+  - The stopping rule compares 250-call escalation rates, which carry about 3 points of noise against a 2-point threshold.
+  - Without the safe mode (`cusum_nosafe`) it is worse, not better: +$0.07 more on *both*. Its first recompile, at the alarm, sees only a few dozen new-domain labels, so the next measured gain looks small and recovery stops after about 2 compiles. New-domain queries still go to the LLM 86% of the time.
+  - Under *cusum*, then, the safe mode was doing a useful job: it collected 250 labels before the first recompile. A continuous trigger does that job better.
+  - Keep a continuous trigger and add the detector on top.
+- **Knowing the exact drift time (oracle) does not help.** It is no better than CUSUM in any seed. A ~50-call detection delay is small next to the ~500 calls needed to collect useful new-domain labels.
+- **Holdout validation was slightly harmful here**: +5 ± 2 errors (worse in 5/5 seeds) and +$0.03.
+  - It moves 20% of new labels out of training, which slows recovery.
+  - No compile in these runs was bad enough for the check to pay off.
+
+#### A fair comparison: strategies that differ only in when they recompile
+
+The `cusum` strategy above differed from `labels` in three ways at once: when it starts recompiling, a 250-call safe mode, and a rule that stops recompiling once recovery looks done. Its higher cost therefore cannot be attributed to detection. The comparison was confounded by those design choices.
+
+This suite (`python -m jit.drift --suite uniform`, results in `runs/drift_uniform/`) removes the confound:
+
+- No strategy uses a safe mode.
+- Once a strategy recompiles, it recompiles every 250 new teacher labels and never stops.
+- The only difference between strategies is *when* recompiling happens.
+- The strategies diverge at call 2,000, not at the drift point. Otherwise `cusum` would differ from `labels` only in the ~50 calls before its alarm. This gives 1,000 stable calls before the drift at 3,001.
+- The detector's reference window is calls 1,001–2,000.
+
+The five strategies:
+
+- `frozen`: no compiles after call 2,000;
+- `labels`: always compile;
+- `fixed`: compile every 500 calls;
+- `cusum`: start compiling at the first alarm;
+- `oracle`: start compiling at the drift point.
+
+Results are over 5 seeds, calls 3,001–7,000.
+
+| condition | strategy | accuracy | errors vs always-LLM | LLM share | compiles | cost after drift | total cost (calls 2,001–7,000) |
+|---|---|---|---|---|---|---|---|
+| both | frozen | 91.9% | +17 | 58% | 0 | $1.20 | $1.37 |
+| both | labels | 92.6% | −13 | 47% | 7.4 | $0.99 | $1.14 |
+| both | fixed | 92.6% | −10 | 47% | 8.0 | $0.99 | $1.14 |
+| both | cusum | 92.6% | −10 | 47% | 8.0 | $0.99 | $1.15 |
+| both | oracle | 92.5% | −8 | 47% | 8.0 | $0.98 | $1.14 |
+| new | labels | 92.7% | −15 | 32% | 5.2 | $0.68 | $0.84 |
+| new | cusum | 92.8% | −18 | 33% | 5.6 | $0.69 | $0.85 |
+| oos | labels | 92.6% | −25 | 38% | 6.4 | $0.81 | $0.96 |
+| oos | cusum (no alarm in 5/5) | 92.1% | −8 | 40% | 0 | $0.84 | $1.00 |
+| none | labels | 92.9% | −38 | 24% | 4.0 | $0.51 | $0.66 |
+| none | cusum (no alarm in 5/5) | 92.4% | −16 | 31% | 0 | $0.65 | $0.82 |
+
+Paired differences against `labels` (same seed and stream), errors vs always-LLM / cost after drift, with the number of seeds where the strategy is better:
+
+| strategy | both | new | oos | none |
+|---|---|---|---|---|
+| cusum | +2 ± 3 (1/5) / +$0.00 | −3 ± 8 (2/5) / +$0.00 | +17 ± 12 (0/5) / +$0.03 | +22 ± 12 (0/5) / +$0.14 (0/5) |
+| oracle | +5 ± 3 (0/5) / −$0.01 | 0 ± 7 (3/5) / $0.00 | +2 ± 5 (1/5) / −$0.01 | −1 ± 9 (2/5) / $0.00 |
+| fixed | +3 ± 4 (1/5) / $0.00 | −1 ± 3 (2/5) / $0.00 | +1 ± 3 (2/5) / $0.00 | 0 ± 4 (3/5) / −$0.01 |
+
+**Findings.**
+
+- **Once recompiling has started, when it started barely matters.**
+  - With new domains, `cusum`, `oracle`, `fixed` and `labels` end within a few answers of each other at the same cost.
+  - The detector alarmed in all 10 runs with new domains, after 37–148 calls. That is slower than in the main suite, because the reference window comes from earlier, less stable calls.
+- **Waiting for an alarm loses when nothing alarms.** With no drift, or with only more out-of-scope traffic (no alarm in 5/5 runs), `cusum` stays frozen for 5,000 calls.
+  - With no drift it is 22 ± 12 answers behind `labels` and $0.14 more expensive, in every seed.
+  - The student at call 2,000 is still improving. Continued recompiling keeps lowering the LLM share (24% against 31%), and each compile costs about $0.001.
+- **Skipping compiles saves almost nothing here.** Before the drift, `labels` compiled once and spent *less* than the frozen student ($0.152 against $0.161), because the better student escalates less.
+- **Conclusion for cheap compile targets: always recompile.** Detection-triggered recompilation can only pay off when compiles are expensive enough to outweigh the value of continued learning. Two settings would show that: an expensive target such as LoRA, and a student that has stopped improving.
+
+**What my design choices did to these results:**
+
+- **The divergence point (call 2,000) favours always recompiling.** I chose it without tuning. At that point the student has only about 1,270 labels and is still improving. With a later divergence point and a more converged student, the cost of staying frozen when nothing happens would be smaller.
+- **The detector's reference window is earlier** (calls 1,001–2,000) than in the main suite. That made it slower to alarm (77 against 53 calls on *both*) and blind to the OOS-only shift (0/5 against 4/5).
+- **Compile cost is charged at real CPU time for logistic regression**, about $0.001 per compile. Under a more expensive target, the ranking could change.
+
+#### When compiles are expensive and the student has stopped improving
+
+`python -m jit.drift --suite expensive`; results are in `runs/drift_expensive/`.
+
+**Setup.**
+
+- Warm-up is 6,000 calls. The strategies diverge at call 4,000 and the drift is at call 6,001, so the student is close to converged.
+- In the no-drift condition, freezing at call 4,000 costs only about 2 answers out of 4,000 against recompiling.
+- The student is still logistic regression. Only the *price* of a compile changes. Costs are computed at $0.001, $0.05, $0.25 and $1 per compile. $0.25 is about 15 minutes of a $1/hour GPU, or about 480 LLM calls.
+- No safe mode, and no stopping rule.
+- *+ alarm* means: after the first CUSUM alarm, compile once 250 new teacher labels have arrived. The CUSUM reference is calls 3,001–4,000, and the detector is not re-armed.
+- The strategies differ only in when they compile:
+  - `frozen`;
+  - `labels`: every 250 new labels;
+  - `fixed N`: every N calls, for N = 500, 1,000 and 2,000;
+  - `fixed N + alarm`;
+  - `alarm_only`: no compiles except the one after the alarm.
+- 5 seeds.
+
+**Total cost from call 4,001 to call 10,000** (always-LLM: $3.13), and accuracy after the drift under *both*:
+
+| strategy | errors vs always-LLM after drift | compiles | $0.001/compile | $0.05 | $0.25 | $1 |
+|---|---|---|---|---|---|---|
+| frozen | +6 | 0 | $1.37 | $1.37 | $1.37 | $1.37 |
+| labels | −18 | 8.8 | $1.19 | $1.62 | $3.38 | $9.98 |
+| fixed 500 | −16 | 12 | $1.19 | $1.78 | $4.18 | $13.18 |
+| fixed 1000 | −16 | 6 | $1.20 | $1.50 | $2.70 | $7.20 |
+| fixed 2000 | −9 | 3 | $1.23 | $1.38 | $1.98 | $4.23 |
+| fixed 2000 + alarm | −11 | 3 | $1.25 | $1.40 | $2.00 | $4.25 |
+| **alarm_only** | −10 | 1 | $1.36 | $1.41 | **$1.61** | **$2.36** |
+
+Paired over 5 seeds:
+
+- **`alarm_only` against `frozen`**: 15 ± 4 more correct answers after the drift, in 5/5 seeds on both *both* and *new*. With no drift, it is identical to `frozen`: no false alarm and no compile.
+- **`alarm_only` against `fixed 2000`**: the same accuracy over the whole period (−1 ± 8 on *both*, +1 ± 4 on *new*), with 2 fewer compiles. It is $0.12–0.13 more in LLM calls, because its single compile leaves 83–91% of new-domain queries going to the LLM.
+- **Adding the alarm to a fixed schedule** changes almost nothing. The alarm compile replaces a scheduled one, so the compile count is the same.
+  - For N = 2,000 it gives about 2 fewer errors in the first 1,000 calls (4/5 seeds), and the new-domain error rate falls by 0.4–0.5 points (4–5/5 seeds).
+  - For N = 500 and 1,000 there is no effect.
+- **Detection:** the detector alarmed in all 10 runs with new domains, after 9–103 calls, with no false alarm in 5 × 6,000 no-drift calls.
+
+**How the fixed interval N matters** (errors vs always-LLM after the drift; lower is better):
+
+| | N = 500 | N = 1,000 | N = 2,000 |
+|---|---|---|---|
+| *both* | −16 | −16 | −9 |
+| *new* | −28 | −29 | −18 |
+| new-domain queries sent to the LLM (*both*) | 62% | 64% | 71% |
+| compiles from call 4,001 | 12 | 6 | 3 |
+
+- **500 and 1,000 are the same.** The per-seed difference changes sign (*both*: +9, 0, −6, −5, +2).
+- **2,000 is worse than 1,000.** It has more errors in 5/5 seeds on *both* (+4 to +12) and in 4/5 on *new*. The first compile after the drift comes later, and new labels are learned more slowly.
+- **So below about 1,000, a smaller N only adds compiles; above it, N starts to cost accuracy.** With cheap compiles the small N wins; at $0.25/compile N = 2,000 is cheapest ($1.98 against $2.70 and $4.18), at about 7 answers. `alarm_only` sits past N = 2,000 on this trade-off: about the same accuracy, one compile, and timed just after the drift.
+- Only three values were tested, and only with a converged student. The main suite used N = 500 only.
+
+**Findings.**
+
+- **This is where detection pays off.** Once a compile costs more than about $0.06 and the student has converged, compiling only on an alarm is the cheapest strategy that still recovers accuracy:
+  - at $0.25/compile: $1.61, against $1.98 for the cheapest fixed schedule and $3.38 for `labels`;
+  - at $1/compile: $2.36, against $4.23 and $9.98.
+- **`frozen` is cheaper still, but it loses about 15 answers after a drift** in every seed.
+- **With cheap compiles the ranking reverses.** `alarm_only` is then the most expensive recovering strategy, because one compile does not cover the new domains well.
+- **So the answer to "drift-triggered or fixed-interval?" depends on two things:** the price of a compile against an LLM call, and whether the student is still improving. With cheap compiles or a still-learning student, compile continuously. With expensive compiles and a converged student, compile on detection.
+
+**What my design choices did to these results:**
+
+- **The compile prices are assumed.** `alarm_only` beats `fixed 2000` once a compile costs more than about $0.06. That break-even, not any single price, is the result.
+- **The alarm response is a single compile, chosen to match the `fixed N + alarm` response.** This limits recovery: new-domain queries still go to the LLM 83–91% of the time. A second compile after more labels would probably recover more, at one more compile's price.
+- **The setup has one abrupt drift and no re-arming.** Repeated drift is not tested; gradual drift is in the next section.
+- **"Converged" means the student at call 4,000 under this traffic.** The no-drift control confirms that freezing then costs only about 2 answers.
+
+#### Gradual drift
+
+`python -m jit.drift --suite gradual`; results are in `runs/drift_gradual/`.
+
+**Setup.** Identical to the expensive-compile suite (same seeds, strategies, fork at call 4,000, and alarm response), with one change: the drift ramps up linearly over calls 6,001–8,000 instead of jumping at call 6,001. The new-domain share rises from 0 to 30% and out-of-scope traffic from 2% to 15%; calls 8,001–10,000 are fully drifted. The stream before call 6,001 is the same, so the no-drift condition was not rerun. Only *both* and *new* were run.
+
+**Results** (*both*, 5 seeds; errors vs always-LLM from call 6,001):
+
+| strategy | errors | new-domain queries to the LLM | compiles | total cost at $0.25/compile | at $1 |
+|---|---|---|---|---|---|
+| frozen | −8 | 97% | 0 | $1.23 | $1.23 |
+| labels | −23 | 70% | 8.2 | $3.15 | $9.30 |
+| fixed 1000 | −24 | 73% | 6 | $2.61 | $7.11 |
+| fixed 2000 | −20 | 80% | 3 | $1.89 | $4.14 |
+| **alarm_only** | −20 | 92% | 1 | **$1.46** | **$2.21** |
+
+- **Detection is much slower.** Every run still alarmed, with no false alarm, but 283–994 calls into the ramp on *both* and 394–1,184 on *new* (abrupt: 9–103). At the alarm, new domains were only 4–18% of traffic. The low-confidence signal fired first in 9 of 10 runs.
+- **`alarm_only` still recovers.** Against `frozen` it is 12 ± 4 (*both*) and 13 ± 1 (*new*) answers ahead, in 5/5 seeds (abrupt: 15). Its single compile came 1,039–1,764 calls into the ramp, before the drift was complete.
+- **Against `fixed 2000` it has the same accuracy** (+0 ± 8 on *both*, +0 ± 4 on *new*), with 2 fewer compiles and $0.06 more in LLM calls (0/5 seeds cheaper). Break-even falls to about $0.03 per compile (abrupt: about $0.06). Above it, `alarm_only` is again the cheapest recovering strategy.
+- **The fixed-interval ranking holds:** N = 500 and 1,000 are the same; N = 2,000 is about 4 answers behind 1,000.
+- **Adding the alarm to a fixed schedule still changes nothing** (−2 to +2 answers, no consistent sign).
+
+**What this means.** A gradual drift makes CUSUM slower but not useless: it still fires on every drifted stream and the conclusion from the abrupt case holds. The default label-count trigger does not react faster here either; it simply never stops compiling.
+
+**What my design choices did to these results:**
+
+- **I expected an early alarm to hurt `alarm_only`,** because its one compile would come before most new-domain labels exist. It did not hurt much: the alarm came late enough that the compile saw 15–26% new-domain traffic. A slower ramp (or a smaller h) would make the alarm earlier relative to the drift and could break this; only one ramp length (2,000 calls) was tested.
+- **The absolute error numbers are not comparable with the abrupt suite**, because less traffic is drifted during the ramp. Compare strategies within a suite.
+- **No re-arming** is a larger limitation here than in the abrupt case: a ramp that kept going after the compile would get no further response.
+
+#### Check with a LoRA student (1 seed)
+
+`python -m jit.drift --suite lora --seeds 0`; results are in `runs/drift_lora/s0/`.
+
+**Setup.** The expensive-compile suite (abrupt drift at call 6,001, fork at call 4,000, τ = 0.8, same alarm response) with one change: the student is LoRA instead of logistic regression, so compiles are really expensive and their **measured** CPU time is charged at $1/hour instead of an assumed price. Temperature uses 3 cross-fitting folds, as in the ladder. Four runs: `frozen`, `fixed 2000` and `alarm_only` under *both*, and `alarm_only` under *none* (with no alarm it is identical to `frozen`). Seed 0 only.
+
+**Results** (calls 4,001–10,000; always-LLM: $3.13):
+
+| strategy | errors vs always-LLM after drift | new-domain queries to the LLM | new-domain answers wrong | compiles | LLM cost | total cost |
+|---|---|---|---|---|---|---|
+| frozen | +38 | 94% | 5.7% | 0 | $1.27 | $1.27 |
+| fixed 2000 | +10 | 68% | 2.8% | 3 | $1.19 | $1.72 |
+| **alarm_only** | +9 | 66% | 3.5% | 1 | $1.16 | **$1.37** |
+
+- **Compiles cost 10–13 minutes each** ($0.17–0.21) at 1,000–3,600 labels, against about $0.001 for logistic regression. This is well above the break-even of about $0.06.
+- **Detection:** the alarm came 10 calls after the drift, and there was no false alarm in 6,000 no-drift calls.
+- **`alarm_only` has the same accuracy as `fixed 2000` and is the cheapest strategy that recovers**: $1.37 against $1.72. This confirms the logistic-regression result with real compile costs.
+- **Freezing a LoRA student is much worse than freezing logistic regression:** 38 errors more than always-LLM (logistic regression: +6). The frozen LoRA student serves 5.7% of new-domain queries with a wrong label, so it is confidently wrong on domains it has never seen. `alarm_only` gets 29 more answers right than `frozen`.
+- **One LoRA compile recovers much more than one logistic-regression compile:** after it, 66% of new-domain queries still go to the LLM (logistic regression: 83–91%). So `alarm_only` is also no more expensive in LLM calls than `fixed 2000` here; its compile comes about 500 calls after the drift, while the first scheduled compile comes at the drift point, before any new-domain labels.
+
+**What my design choices did to these results:**
+
+- **One seed.** Accuracy differences of a few answers cannot be separated from noise; only the large gaps (frozen vs. the others, and the compile cost) are reliable.
+- **τ = 0.8 was kept from logistic regression** so that only the target changes. The ladder chose 0.5–0.85 for LoRA at N = 300–3,000, so a lower τ might serve more, and serve more wrong.
+- **`fixed 2000` compiled at the drift point (call 6,000) by coincidence of the schedule.** A different phase would move its first post-drift compile, which helps or hurts it by a few answers.
+- **The last `fixed 2000` compile is at call 10,000** and does no work, but it is charged (as in the logistic-regression suite). Without it, `fixed 2000` costs $1.55, still more than `alarm_only`.
+- **The Mac slept during the run**, so wall-clock times in the log are meaningless; compile times are measured with a clock that does not count sleep, and match a separate benchmark.
+
 ### Strands Decider, zero-shot
 
 | metric (350-query stratified test subset) | Strands Decider, zero-shot | DeepSeek teacher |
@@ -280,7 +643,9 @@ Rule of thumb:
 4. **Hand-off to Shuchang.**
    - `JITFunction` in `runtime.py` is the shared runtime. The drift work can wrap a stream around it and read `jit.log` (per-call source, confidence, version) and `jit.compiles`.
    - `TeacherTable` gives free, deterministic teacher labels for every CLINC150 query.
-   - Shuchang's part still needs to be built: the 7-of-10-domain split, drift injection, CUSUM detection, and drift-triggered recompilation.
+   - Shuchang's part (the 7-of-10-domain split, drift injection, CUSUM detection, and recovery) is now built; see [Drift and recovery](#drift-and-recovery-7000-call-stream-drift-at-call-3001). Next steps there:
+     - a gradual shift is now tested ([Gradual drift](#gradual-drift)); repeated drifts with re-arming are not;
+     - re-choosing τ after each recompile.
 5. **Teacher choice.**
    - A Haiku 4.5 comparison was not run, because the AWS `aws login` session had expired.
    - The DeepSeek teacher is good enough (90.5%), but its out-of-scope precision is its weak point (83%).
@@ -299,6 +664,10 @@ Rule of thumb:
 - **Threshold selection uses CLINC150's val split**, which has a different out-of-scope share from test. The reweighted selection assumes the deployment knows its out-of-scope rate (18% here).
 - **Every fitted model is saved** in `runs/models/{target}_s{seed}_n{N}.pkl` (138 models, 79 MB; `pickle.load` gives an object with `.predict(texts)`). A rerun of the ladder reproduced every earlier accuracy exactly.
 
+- **Drift results are 5 seeds.** Differences between recompiling strategies are a few answers per 1,000 calls, so read the paired columns (how many seeds agree) rather than the means. Window-level numbers (250 calls) move by ±2–3 points from noise alone.
+- **Drift runs were made on a Mac with re-computed BGE embeddings.** Rerunning the no-drift stream on them gives 2 more teacher calls than the original (2,285 vs 2,283), with identical accuracy. The runtime changes for drift (new options, all off by default) reproduce the no-drift stream exactly on the same embeddings.
+- **CUSUM k and h were set once (0.25σ, 20) and not tuned.**
+
 ## Reproduce
 
 From `D:\269\code`, using `.venv\Scripts\python.exe`. Every step reads the caches, so no API calls are needed:
@@ -309,4 +678,9 @@ python -m jit.ladder --targets lora --seeds 0,1,2 --out ladder_lora_v2.jsonl   #
 python -m jit.stream_demo --target logreg --tau 0.8
 python -m jit.decider_baseline                        # needs HF_HOME=D:\269\hf_cache (model is 9.6 GB)
 python -m jit.analyze && python -m jit.plots
+python -m jit.drift --seeds 0,1,2,3,4                 # drift: per seed, warm-up + 20 runs; then aggregate (~15 min)
+python -m jit.drift --suite expensive --seeds 0,1,2,3,4   # expensive compiles, converged student
+python -m jit.drift --suite gradual --seeds 0,1,2,3,4     # the same, with a 2,000-call ramp
+python -m jit.drift --suite lora --seeds 0                # the same with a LoRA student (needs peft; hours on CPU)
+python -m jit.drift --plot --seeds 0                  # figures/drift_*.png for seed 0 (needs matplotlib)
 ```

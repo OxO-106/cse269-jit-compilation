@@ -27,10 +27,6 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ai_functions.runtime.usage import subtree_token_usage
-
-from jit import teacher
-
 RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
 CACHE_PATH = RUNS_DIR / "teacher_cache.sqlite"
 LOG_PATH = RUNS_DIR / "teacher_calls.jsonl"
@@ -39,17 +35,19 @@ LOG_PATH = RUNS_DIR / "teacher_calls.jsonl"
 # and can be filled in later from the token counts.
 CNY_PER_USD = 7.1  # approximate conversion used for the Volcengine list price
 PRICES_PER_M: dict[str, tuple[float, float] | None] = {
-    teacher.BEDROCK_MODEL_ID: (1.10, 5.50),  # Haiku 4.5, us-east-2 regional price
+    "us.anthropic.claude-haiku-4-5-20251001-v1:0": (1.10, 5.50),  # Haiku 4.5, us-east-2 regional price
     # DeepSeek-V4.1-Flash economy list price (peak period): 1.6 / 6.4 CNY per M tokens.
     # The account actually pays a flat monthly plan (Agent Plan Large, AFP quota); the
     # list price is what a pay-per-token user would pay, used for cost comparisons.
-    teacher.VOLC_MODEL_ID: (1.6 / CNY_PER_USD, 6.4 / CNY_PER_USD),
+    "deepseek-v4-1-flash-economy": (1.6 / CNY_PER_USD, 6.4 / CNY_PER_USD),
 }
 
 MAX_ATTEMPTS = 3
 
 
 def prompt_hash() -> str:
+    from jit import teacher
+
     return hashlib.sha256(teacher._PROMPT.encode("utf-8")).hexdigest()[:12]
 
 
@@ -76,6 +74,9 @@ class CachedTeacher:
         log_path: Path = LOG_PATH,
         concurrency: int = 8,
     ) -> None:
+        from jit import teacher
+
+        self.teacher = teacher
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         log_path.parent.mkdir(parents=True, exist_ok=True)
         self.model_id = teacher.TEACHER_MODEL_ID
@@ -122,7 +123,9 @@ class CachedTeacher:
 
     # -- calls ---------------------------------------------------------------
     async def _call_teacher(self, query: str) -> tuple[str, int, int]:
-        handle = await teacher.classify_intent.spawn()
+        from ai_functions.runtime.usage import subtree_token_usage
+
+        handle = await self.teacher.classify_intent.spawn()
         try:
             pred = await handle.run(query=query)
             usage = await subtree_token_usage(handle.coordinator, handle.id)

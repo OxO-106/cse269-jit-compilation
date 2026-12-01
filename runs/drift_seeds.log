@@ -1,0 +1,150 @@
+seed 1: held-out domains ('banking', 'credit_cards', 'kitchen_and_dining')
+warm-up: 3000 calls, 6 compiles, 7s
+none/frozen        acc=0.916 llm=0.910 llm_rate=0.32 served_wrong=0.024 excess= -23 compiles=0 delay=None cost=$0.66 (0s)
+new/frozen         acc=0.927 llm=0.924 llm_rate=0.53 served_wrong=0.017 excess= -12 compiles=0 delay=None cost=$1.11 (0s)
+oos/frozen         acc=0.917 llm=0.913 llm_rate=0.41 served_wrong=0.021 excess= -18 compiles=0 delay=None cost=$0.85 (0s)
+both/frozen        acc=0.926 llm=0.923 llm_rate=0.59 served_wrong=0.016 excess=  -9 compiles=0 delay=None cost=$1.22 (0s)
+both/fixed         acc=0.931 llm=0.923 llm_rate=0.47 served_wrong=0.013 excess= -32 compiles=8 delay=None cost=$1.00 (43s)
+both/labels        acc=0.932 llm=0.923 llm_rate=0.47 served_wrong=0.013 excess= -34 compiles=8 delay=None cost=$0.99 (39s)
+both/cusum         acc=0.931 llm=0.923 llm_rate=0.51 served_wrong=0.011 excess= -30 compiles=4 delay=87 cost=$1.06 (17s)
+both/oracle        acc=0.929 llm=0.923 llm_rate=0.56 served_wrong=0.013 excess= -22 compiles=2 delay=1 cost=$1.16 (7s)
+both/labels_cusum  acc=0.931 llm=0.923 llm_rate=0.49 served_wrong=0.011 excess= -32 compiles=9 delay=87 cost=$1.04 (43s)
+both/labels_val    acc=0.930 llm=0.923 llm_rate=0.48 served_wrong=0.014 excess= -26 compiles=8 delay=None cost=$1.02 (37s)
+both/cusum_val     acc=0.930 llm=0.923 llm_rate=0.57 served_wrong=0.013 excess= -25 compiles=2 delay=87 cost=$1.20 (8s)
+none/labels        acc=0.920 llm=0.910 llm_rate=0.26 served_wrong=0.021 excess= -40 compiles=5 delay=None cost=$0.55 (19s)
+new/labels         acc=0.932 llm=0.924 llm_rate=0.33 served_wrong=0.018 excess= -31 compiles=6 delay=None cost=$0.70 (27s)
+oos/labels         acc=0.920 llm=0.913 llm_rate=0.40 served_wrong=0.018 excess= -30 compiles=7 delay=None cost=$0.84 (29s)
+none/cusum         acc=0.916 llm=0.910 llm_rate=0.32 served_wrong=0.024 excess= -23 compiles=0 delay=None cost=$0.66 (0s)
+new/cusum          acc=0.932 llm=0.924 llm_rate=0.36 served_wrong=0.017 excess= -34 compiles=5 delay=83 cost=$0.75 (24s)
+oos/cusum          acc=0.919 llm=0.913 llm_rate=0.42 served_wrong=0.018 excess= -24 compiles=2 delay=909 cost=$0.88 (8s)
+none/labels_cusum  acc=0.920 llm=0.910 llm_rate=0.26 served_wrong=0.021 excess= -40 compiles=5 delay=None cost=$0.55 (19s)
+new/labels_cusum   acc=0.932 llm=0.924 llm_rate=0.36 served_wrong=0.017 excess= -34 compiles=6 delay=83 cost=$0.75 (24s)
+oos/labels_cusum   acc=0.920 llm=0.913 llm_rate=0.42 served_wrong=0.017 excess= -29 compiles=8 delay=911 cost=$0.89 (25s)
+seed 2: held-out domains ('auto_and_commute', 'banking', 'utility')
+warm-up: 3000 calls, 6 compiles, 6s
+none/frozen        acc=0.922 llm=0.915 llm_rate=0.28 served_wrong=0.019 excess= -29 compiles=0 delay=None cost=$0.59 (0s)
+new/frozen         acc=0.923 llm=0.924 llm_rate=0.49 served_wrong=0.021 excess=   6 compiles=0 delay=None cost=$1.02 (0s)
+oos/frozen         acc=0.919 llm=0.913 llm_rate=0.39 served_wrong=0.017 excess= -23 compiles=0 delay=None cost=$0.81 (0s)
+both/frozen        acc=0.920 llm=0.923 llm_rate=0.56 served_wrong=0.018 excess=  11 compiles=0 delay=None cost=$1.17 (0s)
+both/fixed         acc=0.925 llm=0.923 llm_rate=0.48 served_wrong=0.013 excess=  -7 compiles=8 delay=None cost=$1.01 (45s)
+both/labels        acc=0.925 llm=0.923 llm_rate=0.48 served_wrong=0.013 excess=  -6 compiles=8 delay=None cost=$1.01 (42s)
+both/cusum         acc=0.927 llm=0.923 llm_rate=0.50 served_wrong=0.011 excess= -14 compiles=6 delay=40 cost=$1.05 (30s)
+both/oracle        acc=0.927 llm=0.923 llm_rate=0.49 served_wrong=0.012 excess= -14 compiles=5 delay=1 cost=$1.03 (23s)
+both/labels_cusum  acc=0.927 llm=0.923 llm_rate=0.50 served_wrong=0.011 excess= -14 compiles=8 delay=40 cost=$1.05 (39s)
+both/labels_val    acc=0.924 llm=0.923 llm_rate=0.50 served_wrong=0.013 excess=  -3 compiles=8 delay=None cost=$1.05 (38s)
+both/cusum_val     acc=0.926 llm=0.923 llm_rate=0.58 served_wrong=0.010 excess= -12 compiles=2 delay=40 cost=$1.20 (8s)
+none/labels        acc=0.926 llm=0.915 llm_rate=0.24 served_wrong=0.016 excess= -43 compiles=4 delay=None cost=$0.51 (15s)
+new/labels         acc=0.930 llm=0.924 llm_rate=0.33 served_wrong=0.015 excess= -22 compiles=5 delay=None cost=$0.70 (23s)
+oos/labels         acc=0.920 llm=0.913 llm_rate=0.40 served_wrong=0.012 excess= -25 compiles=6 delay=None cost=$0.83 (27s)
+none/cusum         acc=0.922 llm=0.915 llm_rate=0.28 served_wrong=0.019 excess= -29 compiles=0 delay=None cost=$0.59 (0s)
+new/cusum          acc=0.931 llm=0.924 llm_rate=0.36 served_wrong=0.014 excess= -26 compiles=4 delay=61 cost=$0.76 (18s)
+oos/cusum          acc=0.919 llm=0.913 llm_rate=0.39 served_wrong=0.017 excess= -23 compiles=0 delay=None cost=$0.81 (0s)
+none/labels_cusum  acc=0.926 llm=0.915 llm_rate=0.24 served_wrong=0.016 excess= -43 compiles=4 delay=None cost=$0.51 (15s)
+new/labels_cusum   acc=0.930 llm=0.924 llm_rate=0.36 served_wrong=0.013 excess= -24 compiles=6 delay=61 cost=$0.76 (24s)
+oos/labels_cusum   acc=0.919 llm=0.913 llm_rate=0.42 served_wrong=0.011 excess= -22 compiles=7 delay=819 cost=$0.89 (27s)
+seed 3: held-out domains ('credit_cards', 'home', 'utility')
+warm-up: 3000 calls, 6 compiles, 6s
+none/frozen        acc=0.937 llm=0.925 llm_rate=0.26 served_wrong=0.014 excess= -49 compiles=0 delay=None cost=$0.54 (0s)
+new/frozen         acc=0.922 llm=0.923 llm_rate=0.48 served_wrong=0.020 excess=   4 compiles=0 delay=None cost=$1.00 (0s)
+oos/frozen         acc=0.929 llm=0.920 llm_rate=0.35 served_wrong=0.015 excess= -35 compiles=0 delay=None cost=$0.73 (0s)
+both/frozen        acc=0.919 llm=0.922 llm_rate=0.54 served_wrong=0.020 excess=  11 compiles=0 delay=None cost=$1.13 (0s)
+both/fixed         acc=0.925 llm=0.922 llm_rate=0.47 served_wrong=0.013 excess= -13 compiles=8 delay=None cost=$0.99 (47s)
+both/labels        acc=0.926 llm=0.922 llm_rate=0.47 served_wrong=0.014 excess= -15 compiles=7 delay=None cost=$0.98 (38s)
+both/cusum         acc=0.926 llm=0.922 llm_rate=0.53 served_wrong=0.012 excess= -16 compiles=3 delay=27 cost=$1.10 (13s)
+both/oracle        acc=0.926 llm=0.922 llm_rate=0.53 served_wrong=0.013 excess= -15 compiles=3 delay=1 cost=$1.10 (13s)
+both/labels_cusum  acc=0.926 llm=0.922 llm_rate=0.49 served_wrong=0.013 excess= -15 compiles=8 delay=27 cost=$1.03 (43s)
+both/labels_val    acc=0.925 llm=0.922 llm_rate=0.49 served_wrong=0.013 excess= -11 compiles=7 delay=None cost=$1.02 (36s)
+both/cusum_val     acc=0.926 llm=0.922 llm_rate=0.55 served_wrong=0.013 excess= -15 compiles=2 delay=27 cost=$1.16 (8s)
+none/labels        acc=0.935 llm=0.925 llm_rate=0.24 served_wrong=0.013 excess= -42 compiles=4 delay=None cost=$0.50 (16s)
+new/labels         acc=0.927 llm=0.923 llm_rate=0.32 served_wrong=0.020 excess= -17 compiles=5 delay=None cost=$0.68 (25s)
+oos/labels         acc=0.928 llm=0.920 llm_rate=0.38 served_wrong=0.010 excess= -31 compiles=6 delay=None cost=$0.80 (28s)
+none/cusum         acc=0.937 llm=0.925 llm_rate=0.26 served_wrong=0.014 excess= -49 compiles=0 delay=None cost=$0.54 (0s)
+new/cusum          acc=0.927 llm=0.923 llm_rate=0.37 served_wrong=0.018 excess= -16 compiles=3 delay=35 cost=$0.78 (13s)
+oos/cusum          acc=0.927 llm=0.920 llm_rate=0.40 served_wrong=0.011 excess= -27 compiles=2 delay=373 cost=$0.84 (8s)
+none/labels_cusum  acc=0.935 llm=0.925 llm_rate=0.24 served_wrong=0.013 excess= -42 compiles=4 delay=None cost=$0.50 (16s)
+new/labels_cusum   acc=0.927 llm=0.923 llm_rate=0.35 served_wrong=0.018 excess= -19 compiles=6 delay=35 cost=$0.74 (23s)
+oos/labels_cusum   acc=0.926 llm=0.920 llm_rate=0.41 served_wrong=0.011 excess= -21 compiles=7 delay=373 cost=$0.86 (25s)
+seed 4: held-out domains ('banking', 'home', 'kitchen_and_dining')
+warm-up: 3000 calls, 6 compiles, 6s
+none/frozen        acc=0.931 llm=0.926 llm_rate=0.27 served_wrong=0.012 excess= -18 compiles=0 delay=None cost=$0.57 (0s)
+new/frozen         acc=0.916 llm=0.918 llm_rate=0.49 served_wrong=0.013 excess=   8 compiles=0 delay=None cost=$1.02 (0s)
+oos/frozen         acc=0.929 llm=0.928 llm_rate=0.36 served_wrong=0.014 excess=  -7 compiles=0 delay=None cost=$0.75 (0s)
+both/frozen        acc=0.918 llm=0.921 llm_rate=0.55 served_wrong=0.014 excess=  15 compiles=0 delay=None cost=$1.16 (0s)
+both/fixed         acc=0.922 llm=0.921 llm_rate=0.47 served_wrong=0.013 excess=  -1 compiles=8 delay=None cost=$0.98 (46s)
+both/labels        acc=0.922 llm=0.921 llm_rate=0.46 served_wrong=0.013 excess=  -2 compiles=7 delay=None cost=$0.98 (37s)
+both/cusum         acc=0.922 llm=0.921 llm_rate=0.49 served_wrong=0.013 excess=  -1 compiles=5 delay=53 cost=$1.02 (24s)
+both/oracle        acc=0.922 llm=0.921 llm_rate=0.49 served_wrong=0.013 excess=  -4 compiles=5 delay=1 cost=$1.02 (25s)
+both/labels_cusum  acc=0.921 llm=0.921 llm_rate=0.48 served_wrong=0.013 excess=   0 compiles=8 delay=53 cost=$1.01 (42s)
+both/labels_val    acc=0.921 llm=0.921 llm_rate=0.48 served_wrong=0.013 excess=   1 compiles=8 delay=None cost=$1.01 (41s)
+both/cusum_val     acc=0.923 llm=0.921 llm_rate=0.57 served_wrong=0.010 excess=  -7 compiles=2 delay=53 cost=$1.19 (8s)
+none/labels        acc=0.934 llm=0.926 llm_rate=0.24 served_wrong=0.009 excess= -31 compiles=4 delay=None cost=$0.51 (15s)
+new/labels         acc=0.921 llm=0.918 llm_rate=0.33 served_wrong=0.017 excess= -12 compiles=5 delay=None cost=$0.69 (23s)
+oos/labels         acc=0.933 llm=0.928 llm_rate=0.37 served_wrong=0.008 excess= -23 compiles=6 delay=None cost=$0.78 (27s)
+none/cusum         acc=0.931 llm=0.926 llm_rate=0.27 served_wrong=0.012 excess= -18 compiles=0 delay=None cost=$0.57 (0s)
+new/cusum          acc=0.922 llm=0.918 llm_rate=0.36 served_wrong=0.015 excess= -15 compiles=4 delay=50 cost=$0.75 (19s)
+oos/cusum          acc=0.933 llm=0.928 llm_rate=0.40 served_wrong=0.009 excess= -23 compiles=2 delay=787 cost=$0.83 (8s)
+none/labels_cusum  acc=0.934 llm=0.926 llm_rate=0.24 served_wrong=0.009 excess= -31 compiles=4 delay=None cost=$0.51 (15s)
+new/labels_cusum   acc=0.923 llm=0.918 llm_rate=0.36 served_wrong=0.015 excess= -18 compiles=6 delay=50 cost=$0.75 (22s)
+oos/labels_cusum   acc=0.933 llm=0.928 llm_rate=0.40 served_wrong=0.006 excess= -23 compiles=7 delay=774 cost=$0.84 (23s)
+Seeds: [0, 1, 2, 3, 4] (n=5). Cells: mean ± sd over seeds.
+
+| seed | held-out domains | warm-up LLM share (last 1,000) |
+|---|---|---|
+| 0 | auto_and_commute, small_talk, work | 26% |
+| 1 | banking, credit_cards, kitchen_and_dining | 33% |
+| 2 | auto_and_commute, banking, utility | 32% |
+| 3 | credit_cards, home, utility | 26% |
+| 4 | banking, home, kitchen_and_dining | 29% |
+
+**Condition: both**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frozen | 91.9 ± 0.5 | +17 ± 24 | +3 ± 8 | 55% ± 2% | 97% ± 2% | 3.0% ± 2.2% | 0.0 ± 0.0 | $1.15 ± 0.05 | – | – |
+| fixed | 92.6 ± 0.4 | -10 ± 13 | +1 ± 7 | 47% ± 1% | 60% ± 2% | 1.7% ± 0.9% | 8.0 ± 0.0 | $0.99 ± 0.02 | – | – |
+| labels | 92.6 ± 0.4 | -12 ± 14 | +0 ± 7 | 47% ± 1% | 60% ± 2% | 1.7% ± 0.9% | 7.4 ± 0.5 | $0.99 ± 0.02 | – | – |
+| cusum | 92.6 ± 0.4 | -10 ± 16 | -2 ± 5 | 51% ± 2% | 67% ± 7% | 1.6% ± 0.9% | 4.0 ± 1.6 | $1.07 ± 0.03 | 53 (27–87) | 5/5 |
+| oracle | 92.5 ± 0.3 | -8 ± 15 | +1 ± 6 | 52% ± 3% | 71% ± 9% | 1.8% ± 0.9% | 3.4 ± 1.5 | $1.08 ± 0.06 | 1 (1–1) | – |
+| labels_cusum | 92.6 ± 0.4 | -12 ± 13 | -2 ± 5 | 49% ± 1% | 59% ± 2% | 1.5% ± 0.9% | 8.2 ± 0.4 | $1.03 ± 0.02 | 53 (27–87) | 5/5 |
+| labels_val | 92.5 ± 0.3 | -7 ± 12 | +1 ± 7 | 48% ± 1% | 66% ± 3% | 1.5% ± 0.8% | 7.6 ± 0.5 | $1.02 ± 0.02 | – | – |
+| cusum_val | 92.5 ± 0.3 | -8 ± 16 | -2 ± 6 | 57% ± 1% | 89% ± 4% | 1.6% ± 1.1% | 2.0 ± 0.0 | $1.19 ± 0.02 | 53 (27–87) | 5/5 |
+
+**Condition: new**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frozen | 92.0 ± 0.6 | +13 ± 28 | +0 ± 7 | 49% ± 3% | 97% ± 2% | 3.1% ± 2.5% | 0.0 ± 0.0 | $1.02 ± 0.06 | – | – |
+| labels | 92.7 ± 0.4 | -15 ± 14 | -1 ± 7 | 33% ± 1% | 51% ± 2% | 2.4% ± 1.4% | 5.2 ± 0.4 | $0.68 ± 0.02 | – | – |
+| cusum | 92.9 ± 0.4 | -21 ± 9 | -4 ± 5 | 36% ± 1% | 53% ± 3% | 1.9% ± 1.0% | 4.0 ± 0.7 | $0.75 ± 0.02 | 57 (35–83) | 5/5 |
+| labels_cusum | 92.9 ± 0.4 | -23 ± 7 | -4 ± 5 | 35% ± 1% | 51% ± 2% | 1.9% ± 1.1% | 6.0 ± 0.0 | $0.75 ± 0.01 | 57 (35–83) | 5/5 |
+
+**Condition: oos**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frozen | 92.4 ± 0.6 | -19 ± 11 | -7 ± 3 | 37% ± 3% | 0% ± 0% | 0.0% ± 0.0% | 0.0 ± 0.0 | $0.77 ± 0.06 | – | – |
+| labels | 92.6 ± 0.6 | -26 ± 5 | -8 ± 4 | 38% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 6.2 ± 0.4 | $0.81 ± 0.03 | – | – |
+| cusum | 92.5 ± 0.6 | -22 ± 4 | -6 ± 3 | 40% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 1.6 ± 0.9 | $0.84 ± 0.03 | 757 (373–959) | 4/5 |
+| labels_cusum | 92.5 ± 0.6 | -22 ± 5 | -6 ± 4 | 42% ± 2% | 0% ± 0% | 0.0% ± 0.0% | 7.4 ± 0.5 | $0.88 ± 0.03 | 767 (373–959) | 5/5 |
+
+**Condition: none**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frozen | 92.7 ± 0.8 | -29 ± 12 | -9 ± 3 | 27% ± 3% | 0% ± 0% | 0.0% ± 0.0% | 0.0 ± 0.0 | $0.57 ± 0.06 | – | – |
+| labels | 92.9 ± 0.6 | -38 ± 5 | -9 ± 4 | 24% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 4.0 ± 0.7 | $0.51 ± 0.03 | – | – |
+| cusum | 92.7 ± 0.8 | -29 ± 12 | -9 ± 3 | 27% ± 3% | 0% ± 0% | 0.0% ± 0.0% | 0.0 ± 0.0 | $0.57 ± 0.06 | – | 0/5 |
+| labels_cusum | 92.9 ± 0.6 | -38 ± 5 | -9 ± 4 | 24% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 4.0 ± 0.7 | $0.51 ± 0.03 | – | 0/5 |
+
+**Paired differences (a − b, same seed and stream)**: mean ± sd, and in how many seeds a is better
+
+| a − b | condition | errors vs always-LLM | first 1,000 calls | new domains answered wrong | cost |
+|---|---|---|---|---|---|
+| frozen − labels | both | +28 ± 17 (0/5) | +3 ± 5 (2/5) | 1.3% ± 2.1% (1/5) | $0.17 ± 0.04 (0/5) |
+| fixed − labels | both | +1 ± 2 (1/5) | +1 ± 1 (1/5) | 0.1% ± 0.2% (1/5) | $0.00 ± 0.00 (0/5) |
+| cusum − labels | both | +2 ± 7 (2/5) | -2 ± 3 (4/5) | -0.1% ± 0.3% (4/5) | $0.08 ± 0.04 (0/5) |
+| labels_cusum − labels | both | -1 ± 4 (1/5) | -2 ± 3 (4/5) | -0.1% ± 0.3% (3/5) | $0.04 ± 0.00 (0/5) |
+| oracle − cusum | both | +2 ± 5 (1/5) | +2 ± 2 (0/5) | 0.2% ± 0.2% (0/5) | $0.01 ± 0.05 (4/5) |
+| labels_val − labels | both | +5 ± 2 (0/5) | +0 ± 1 (2/5) | -0.1% ± 0.2% (3/5) | $0.03 ± 0.01 (0/5) |
+| labels_cusum − labels | new | -7 ± 9 (5/5) | -4 ± 3 (5/5) | -0.5% ± 0.9% (4/5) | $0.06 ± 0.01 (0/5) |
+| cusum − labels | new | -6 ± 9 (4/5) | -4 ± 3 (5/5) | -0.5% ± 0.9% (3/5) | $0.07 ± 0.02 (0/5) |

@@ -1,0 +1,255 @@
+seed 0: held-out domains ('auto_and_commute', 'small_talk', 'work')
+warm-up: 4000 calls, 7 compiles, 9s
+both/frozen        acc=0.905 llm=0.914 llm_rate=0.52 served_wrong=0.032 excess=  39 compiles=0 delay=None cost=$1.09 (0s)
+new/frozen         acc=0.906 llm=0.914 llm_rate=0.46 served_wrong=0.032 excess=  30 compiles=0 delay=None cost=$0.95 (0s)
+none/frozen        acc=0.926 llm=0.913 llm_rate=0.23 served_wrong=0.019 excess= -51 compiles=0 delay=None cost=$0.49 (0s)
+both/labels        acc=0.918 llm=0.914 llm_rate=0.44 served_wrong=0.021 excess= -13 compiles=7 delay=None cost=$0.94 (53s)
+new/labels         acc=0.919 llm=0.914 llm_rate=0.31 served_wrong=0.025 excess= -19 compiles=5 delay=None cost=$0.66 (37s)
+none/labels        acc=0.925 llm=0.913 llm_rate=0.21 served_wrong=0.020 excess= -47 compiles=3 delay=None cost=$0.44 (20s)
+both/fixed500      acc=0.918 llm=0.914 llm_rate=0.45 served_wrong=0.020 excess= -13 compiles=8 delay=None cost=$0.94 (69s)
+new/fixed500       acc=0.922 llm=0.914 llm_rate=0.31 served_wrong=0.021 excess= -32 compiles=8 delay=None cost=$0.67 (63s)
+none/fixed500      acc=0.926 llm=0.913 llm_rate=0.21 served_wrong=0.018 excess= -53 compiles=8 delay=None cost=$0.44 (53s)
+both/fixed1000     acc=0.915 llm=0.914 llm_rate=0.45 served_wrong=0.021 excess=  -4 compiles=4 delay=None cost=$0.95 (39s)
+new/fixed1000      acc=0.921 llm=0.914 llm_rate=0.32 served_wrong=0.022 excess= -27 compiles=4 delay=None cost=$0.68 (36s)
+none/fixed1000     acc=0.926 llm=0.913 llm_rate=0.21 served_wrong=0.018 excess= -53 compiles=4 delay=None cost=$0.45 (29s)
+both/fixed2000     acc=0.912 llm=0.914 llm_rate=0.47 served_wrong=0.027 excess=   8 compiles=2 delay=None cost=$0.98 (21s)
+new/fixed2000      acc=0.913 llm=0.914 llm_rate=0.35 served_wrong=0.029 excess=   3 compiles=2 delay=None cost=$0.74 (19s)
+none/fixed2000     acc=0.925 llm=0.913 llm_rate=0.21 served_wrong=0.020 excess= -49 compiles=2 delay=None cost=$0.44 (16s)
+both/fixed500_alarm acc=0.916 llm=0.914 llm_rate=0.44 served_wrong=0.020 excess=  -8 compiles=8 delay=18 cost=$0.94 (75s)
+new/fixed500_alarm acc=0.920 llm=0.914 llm_rate=0.31 served_wrong=0.022 excess= -24 compiles=8 delay=23 cost=$0.67 (68s)
+none/fixed500_alarm acc=0.926 llm=0.913 llm_rate=0.21 served_wrong=0.018 excess= -53 compiles=8 delay=None cost=$0.45 (58s)
+both/fixed1000_alarm acc=0.914 llm=0.914 llm_rate=0.45 served_wrong=0.022 excess=   0 compiles=4 delay=18 cost=$0.96 (37s)
+new/fixed1000_alarm acc=0.921 llm=0.914 llm_rate=0.32 served_wrong=0.024 excess= -28 compiles=4 delay=23 cost=$0.67 (36s)
+none/fixed1000_alarm acc=0.926 llm=0.913 llm_rate=0.21 served_wrong=0.018 excess= -53 compiles=4 delay=None cost=$0.45 (31s)
+both/fixed2000_alarm acc=0.912 llm=0.914 llm_rate=0.47 served_wrong=0.024 excess=   9 compiles=2 delay=14 cost=$0.98 (18s)
+new/fixed2000_alarm acc=0.915 llm=0.914 llm_rate=0.33 served_wrong=0.027 excess=  -6 compiles=2 delay=23 cost=$0.70 (17s)
+none/fixed2000_alarm acc=0.925 llm=0.913 llm_rate=0.21 served_wrong=0.020 excess= -49 compiles=2 delay=None cost=$0.44 (15s)
+seed 1: held-out domains ('banking', 'credit_cards', 'kitchen_and_dining')
+warm-up: 4000 calls, 8 compiles, 11s
+both/frozen        acc=0.919 llm=0.918 llm_rate=0.54 served_wrong=0.021 excess=  -4 compiles=0 delay=None cost=$1.13 (0s)
+new/frozen         acc=0.924 llm=0.920 llm_rate=0.47 served_wrong=0.020 excess= -15 compiles=0 delay=None cost=$0.98 (0s)
+none/frozen        acc=0.922 llm=0.913 llm_rate=0.26 served_wrong=0.021 excess= -35 compiles=0 delay=None cost=$0.54 (0s)
+both/labels        acc=0.924 llm=0.918 llm_rate=0.44 served_wrong=0.017 excess= -25 compiles=7 delay=None cost=$0.93 (57s)
+new/labels         acc=0.932 llm=0.920 llm_rate=0.32 served_wrong=0.015 excess= -47 compiles=6 delay=None cost=$0.68 (48s)
+none/labels        acc=0.924 llm=0.913 llm_rate=0.23 served_wrong=0.020 excess= -42 compiles=4 delay=None cost=$0.48 (29s)
+both/fixed500      acc=0.924 llm=0.918 llm_rate=0.44 served_wrong=0.018 excess= -26 compiles=8 delay=None cost=$0.94 (88s)
+new/fixed500       acc=0.931 llm=0.920 llm_rate=0.32 served_wrong=0.017 excess= -43 compiles=8 delay=None cost=$0.68 (81s)
+none/fixed500      acc=0.924 llm=0.913 llm_rate=0.23 served_wrong=0.019 excess= -43 compiles=8 delay=None cost=$0.50 (69s)
+both/fixed1000     acc=0.924 llm=0.918 llm_rate=0.45 served_wrong=0.015 excess= -26 compiles=4 delay=None cost=$0.94 (45s)
+new/fixed1000      acc=0.931 llm=0.920 llm_rate=0.32 served_wrong=0.016 excess= -43 compiles=4 delay=None cost=$0.68 (43s)
+none/fixed1000     acc=0.924 llm=0.913 llm_rate=0.23 served_wrong=0.019 excess= -42 compiles=4 delay=None cost=$0.48 (37s)
+both/fixed2000     acc=0.922 llm=0.918 llm_rate=0.46 served_wrong=0.018 excess= -15 compiles=2 delay=None cost=$0.97 (26s)
+new/fixed2000      acc=0.928 llm=0.920 llm_rate=0.35 served_wrong=0.018 excess= -31 compiles=2 delay=None cost=$0.74 (24s)
+none/fixed2000     acc=0.922 llm=0.913 llm_rate=0.23 served_wrong=0.020 excess= -36 compiles=2 delay=None cost=$0.48 (20s)
+both/fixed500_alarm acc=0.925 llm=0.918 llm_rate=0.44 served_wrong=0.017 excess= -27 compiles=8 delay=103 cost=$0.93 (93s)
+new/fixed500_alarm acc=0.932 llm=0.920 llm_rate=0.31 served_wrong=0.016 excess= -48 compiles=8 delay=97 cost=$0.67 (86s)
+none/fixed500_alarm acc=0.924 llm=0.913 llm_rate=0.23 served_wrong=0.019 excess= -43 compiles=8 delay=None cost=$0.50 (77s)
+both/fixed1000_alarm acc=0.924 llm=0.918 llm_rate=0.45 served_wrong=0.016 excess= -25 compiles=4 delay=101 cost=$0.94 (48s)
+new/fixed1000_alarm acc=0.931 llm=0.920 llm_rate=0.32 served_wrong=0.015 excess= -41 compiles=4 delay=76 cost=$0.69 (45s)
+none/fixed1000_alarm acc=0.924 llm=0.913 llm_rate=0.23 served_wrong=0.019 excess= -42 compiles=4 delay=None cost=$0.48 (39s)
+both/fixed2000_alarm acc=0.923 llm=0.918 llm_rate=0.47 served_wrong=0.017 excess= -20 compiles=2 delay=100 cost=$0.99 (24s)
+new/fixed2000_alarm acc=0.928 llm=0.920 llm_rate=0.36 served_wrong=0.016 excess= -29 compiles=2 delay=62 cost=$0.76 (18s)
+none/fixed2000_alarm acc=0.922 llm=0.913 llm_rate=0.23 served_wrong=0.020 excess= -36 compiles=2 delay=None cost=$0.48 (16s)
+seed 2: held-out domains ('auto_and_commute', 'banking', 'utility')
+warm-up: 4000 calls, 7 compiles, 9s
+both/frozen        acc=0.919 llm=0.919 llm_rate=0.54 served_wrong=0.018 excess=  -3 compiles=0 delay=None cost=$1.13 (1s)
+new/frozen         acc=0.922 llm=0.921 llm_rate=0.47 served_wrong=0.019 excess=  -3 compiles=0 delay=None cost=$0.99 (0s)
+none/frozen        acc=0.921 llm=0.910 llm_rate=0.25 served_wrong=0.017 excess= -45 compiles=0 delay=None cost=$0.53 (0s)
+both/labels        acc=0.922 llm=0.919 llm_rate=0.45 served_wrong=0.013 excess= -15 compiles=7 delay=None cost=$0.96 (71s)
+new/labels         acc=0.928 llm=0.921 llm_rate=0.33 served_wrong=0.017 excess= -27 compiles=5 delay=None cost=$0.70 (50s)
+none/labels        acc=0.923 llm=0.910 llm_rate=0.23 served_wrong=0.017 excess= -51 compiles=4 delay=None cost=$0.48 (38s)
+both/fixed500      acc=0.921 llm=0.919 llm_rate=0.45 served_wrong=0.015 excess=  -8 compiles=8 delay=None cost=$0.97 (97s)
+new/fixed500       acc=0.927 llm=0.921 llm_rate=0.32 served_wrong=0.018 excess= -23 compiles=8 delay=None cost=$0.69 (91s)
+none/fixed500      acc=0.922 llm=0.910 llm_rate=0.22 served_wrong=0.018 excess= -49 compiles=8 delay=None cost=$0.48 (81s)
+both/fixed1000     acc=0.922 llm=0.919 llm_rate=0.46 served_wrong=0.014 excess= -14 compiles=4 delay=None cost=$0.96 (52s)
+new/fixed1000      acc=0.928 llm=0.921 llm_rate=0.33 served_wrong=0.017 excess= -26 compiles=4 delay=None cost=$0.70 (46s)
+none/fixed1000     acc=0.923 llm=0.910 llm_rate=0.22 served_wrong=0.017 excess= -52 compiles=4 delay=None cost=$0.46 (41s)
+both/fixed2000     acc=0.920 llm=0.919 llm_rate=0.47 served_wrong=0.016 excess=  -7 compiles=2 delay=None cost=$0.99 (29s)
+new/fixed2000      acc=0.925 llm=0.921 llm_rate=0.36 served_wrong=0.018 excess= -14 compiles=2 delay=None cost=$0.76 (26s)
+none/fixed2000     acc=0.923 llm=0.910 llm_rate=0.23 served_wrong=0.015 excess= -51 compiles=2 delay=None cost=$0.49 (23s)
+both/fixed500_alarm acc=0.922 llm=0.919 llm_rate=0.45 served_wrong=0.014 excess= -12 compiles=8 delay=25 cost=$0.97 (96s)
+new/fixed500_alarm acc=0.929 llm=0.921 llm_rate=0.32 served_wrong=0.018 excess= -29 compiles=8 delay=25 cost=$0.69 (91s)
+none/fixed500_alarm acc=0.922 llm=0.910 llm_rate=0.22 served_wrong=0.018 excess= -49 compiles=8 delay=None cost=$0.48 (84s)
+both/fixed1000_alarm acc=0.922 llm=0.919 llm_rate=0.46 served_wrong=0.013 excess= -14 compiles=4 delay=25 cost=$0.97 (50s)
+new/fixed1000_alarm acc=0.928 llm=0.921 llm_rate=0.33 served_wrong=0.018 excess= -27 compiles=4 delay=25 cost=$0.70 (46s)
+none/fixed1000_alarm acc=0.923 llm=0.910 llm_rate=0.22 served_wrong=0.017 excess= -52 compiles=4 delay=None cost=$0.46 (41s)
+both/fixed2000_alarm acc=0.922 llm=0.919 llm_rate=0.48 served_wrong=0.015 excess= -12 compiles=2 delay=33 cost=$1.00 (26s)
+new/fixed2000_alarm acc=0.929 llm=0.921 llm_rate=0.37 served_wrong=0.017 excess= -29 compiles=2 delay=33 cost=$0.77 (17s)
+none/fixed2000_alarm acc=0.923 llm=0.910 llm_rate=0.23 served_wrong=0.015 excess= -51 compiles=2 delay=None cost=$0.49 (17s)
+seed 3: held-out domains ('credit_cards', 'home', 'utility')
+warm-up: 4000 calls, 7 compiles, 11s
+both/frozen        acc=0.926 llm=0.926 llm_rate=0.53 served_wrong=0.013 excess=  -2 compiles=0 delay=None cost=$1.10 (1s)
+new/frozen         acc=0.933 llm=0.930 llm_rate=0.46 served_wrong=0.013 excess= -12 compiles=0 delay=None cost=$0.95 (1s)
+none/frozen        acc=0.939 llm=0.923 llm_rate=0.24 served_wrong=0.010 excess= -63 compiles=0 delay=None cost=$0.51 (1s)
+both/labels        acc=0.931 llm=0.926 llm_rate=0.45 served_wrong=0.011 excess= -20 compiles=7 delay=None cost=$0.95 (79s)
+new/labels         acc=0.937 llm=0.930 llm_rate=0.32 served_wrong=0.014 excess= -27 compiles=5 delay=None cost=$0.68 (54s)
+none/labels        acc=0.938 llm=0.923 llm_rate=0.23 served_wrong=0.009 excess= -58 compiles=3 delay=None cost=$0.48 (32s)
+both/fixed500      acc=0.929 llm=0.926 llm_rate=0.45 served_wrong=0.011 excess= -14 compiles=8 delay=None cost=$0.96 (101s)
+new/fixed500       acc=0.935 llm=0.930 llm_rate=0.32 served_wrong=0.014 excess= -22 compiles=8 delay=None cost=$0.68 (91s)
+none/fixed500      acc=0.938 llm=0.923 llm_rate=0.23 served_wrong=0.009 excess= -56 compiles=8 delay=None cost=$0.49 (76s)
+both/fixed1000     acc=0.931 llm=0.926 llm_rate=0.46 served_wrong=0.010 excess= -19 compiles=4 delay=None cost=$0.96 (53s)
+new/fixed1000      acc=0.936 llm=0.930 llm_rate=0.32 served_wrong=0.013 excess= -25 compiles=4 delay=None cost=$0.69 (48s)
+none/fixed1000     acc=0.939 llm=0.923 llm_rate=0.23 served_wrong=0.007 excess= -61 compiles=4 delay=None cost=$0.50 (40s)
+both/fixed2000     acc=0.930 llm=0.926 llm_rate=0.47 served_wrong=0.011 excess= -15 compiles=2 delay=None cost=$0.98 (28s)
+new/fixed2000      acc=0.936 llm=0.930 llm_rate=0.35 served_wrong=0.013 excess= -23 compiles=2 delay=None cost=$0.73 (27s)
+none/fixed2000     acc=0.939 llm=0.923 llm_rate=0.23 served_wrong=0.009 excess= -62 compiles=2 delay=None cost=$0.48 (21s)
+both/fixed500_alarm acc=0.929 llm=0.926 llm_rate=0.45 served_wrong=0.011 excess= -12 compiles=8 delay=23 cost=$0.95 (101s)
+new/fixed500_alarm acc=0.936 llm=0.930 llm_rate=0.32 served_wrong=0.013 excess= -24 compiles=8 delay=26 cost=$0.68 (91s)
+none/fixed500_alarm acc=0.938 llm=0.923 llm_rate=0.23 served_wrong=0.009 excess= -56 compiles=8 delay=None cost=$0.49 (77s)
+both/fixed1000_alarm acc=0.929 llm=0.926 llm_rate=0.45 served_wrong=0.011 excess= -13 compiles=4 delay=21 cost=$0.96 (49s)
+new/fixed1000_alarm acc=0.937 llm=0.930 llm_rate=0.33 served_wrong=0.011 excess= -28 compiles=4 delay=23 cost=$0.70 (47s)
+none/fixed1000_alarm acc=0.939 llm=0.923 llm_rate=0.23 served_wrong=0.007 excess= -61 compiles=4 delay=None cost=$0.50 (40s)
+both/fixed2000_alarm acc=0.928 llm=0.926 llm_rate=0.47 served_wrong=0.011 excess= -10 compiles=2 delay=26 cost=$0.99 (24s)
+new/fixed2000_alarm acc=0.935 llm=0.930 llm_rate=0.35 served_wrong=0.012 excess= -21 compiles=2 delay=27 cost=$0.74 (22s)
+none/fixed2000_alarm acc=0.939 llm=0.923 llm_rate=0.23 served_wrong=0.009 excess= -62 compiles=2 delay=None cost=$0.47 (19s)
+seed 4: held-out domains ('banking', 'home', 'kitchen_and_dining')
+warm-up: 4000 calls, 7 compiles, 9s
+both/frozen        acc=0.920 llm=0.919 llm_rate=0.53 served_wrong=0.017 excess=  -2 compiles=0 delay=None cost=$1.11 (1s)
+new/frozen         acc=0.919 llm=0.916 llm_rate=0.47 served_wrong=0.013 excess= -13 compiles=0 delay=None cost=$0.98 (1s)
+none/frozen        acc=0.936 llm=0.926 llm_rate=0.24 served_wrong=0.013 excess= -40 compiles=0 delay=None cost=$0.50 (1s)
+both/labels        acc=0.923 llm=0.919 llm_rate=0.45 served_wrong=0.014 excess= -15 compiles=7 delay=None cost=$0.95 (76s)
+new/labels         acc=0.922 llm=0.916 llm_rate=0.32 served_wrong=0.017 excess= -23 compiles=5 delay=None cost=$0.69 (51s)
+none/labels        acc=0.938 llm=0.926 llm_rate=0.21 served_wrong=0.011 excess= -45 compiles=3 delay=None cost=$0.45 (30s)
+both/fixed500      acc=0.924 llm=0.919 llm_rate=0.45 served_wrong=0.013 excess= -21 compiles=8 delay=None cost=$0.95 (100s)
+new/fixed500       acc=0.921 llm=0.916 llm_rate=0.32 served_wrong=0.017 excess= -22 compiles=8 delay=None cost=$0.69 (92s)
+none/fixed500      acc=0.937 llm=0.926 llm_rate=0.21 served_wrong=0.011 excess= -42 compiles=8 delay=None cost=$0.45 (78s)
+both/fixed1000     acc=0.924 llm=0.919 llm_rate=0.45 served_wrong=0.013 excess= -19 compiles=4 delay=None cost=$0.95 (54s)
+new/fixed1000      acc=0.921 llm=0.916 llm_rate=0.33 served_wrong=0.017 excess= -22 compiles=4 delay=None cost=$0.70 (50s)
+none/fixed1000     acc=0.938 llm=0.926 llm_rate=0.21 served_wrong=0.011 excess= -45 compiles=4 delay=None cost=$0.44 (42s)
+both/fixed2000     acc=0.923 llm=0.919 llm_rate=0.45 served_wrong=0.015 excess= -15 compiles=2 delay=None cost=$0.95 (27s)
+new/fixed2000      acc=0.923 llm=0.916 llm_rate=0.35 served_wrong=0.015 excess= -27 compiles=2 delay=None cost=$0.74 (26s)
+none/fixed2000     acc=0.937 llm=0.926 llm_rate=0.21 served_wrong=0.011 excess= -44 compiles=2 delay=None cost=$0.44 (21s)
+both/fixed500_alarm acc=0.924 llm=0.919 llm_rate=0.45 served_wrong=0.014 excess= -19 compiles=8 delay=41 cost=$0.95 (99s)
+new/fixed500_alarm acc=0.922 llm=0.916 llm_rate=0.32 served_wrong=0.016 excess= -23 compiles=8 delay=77 cost=$0.69 (92s)
+none/fixed500_alarm acc=0.937 llm=0.926 llm_rate=0.21 served_wrong=0.011 excess= -42 compiles=8 delay=None cost=$0.45 (80s)
+both/fixed1000_alarm acc=0.922 llm=0.919 llm_rate=0.46 served_wrong=0.013 excess= -10 compiles=4 delay=44 cost=$0.96 (52s)
+new/fixed1000_alarm acc=0.922 llm=0.916 llm_rate=0.33 served_wrong=0.015 excess= -23 compiles=4 delay=64 cost=$0.70 (48s)
+none/fixed1000_alarm acc=0.938 llm=0.926 llm_rate=0.21 served_wrong=0.011 excess= -45 compiles=4 delay=None cost=$0.44 (42s)
+both/fixed2000_alarm acc=0.925 llm=0.919 llm_rate=0.47 served_wrong=0.012 excess= -22 compiles=2 delay=43 cost=$0.99 (25s)
+new/fixed2000_alarm acc=0.923 llm=0.916 llm_rate=0.37 served_wrong=0.013 excess= -29 compiles=2 delay=64 cost=$0.77 (20s)
+none/fixed2000_alarm acc=0.937 llm=0.926 llm_rate=0.21 served_wrong=0.011 excess= -44 compiles=2 delay=None cost=$0.44 (18s)
+Seeds: [0, 1, 2, 3, 4] (n=5). Cells: mean ± sd over seeds.
+
+| seed | held-out domains | warm-up LLM share (last 1,000) |
+|---|---|---|
+| 0 | auto_and_commute, small_talk, work | 24% |
+| 1 | banking, credit_cards, kitchen_and_dining | 30% |
+| 2 | auto_and_commute, banking, utility | 26% |
+| 3 | credit_cards, home, utility | 26% |
+| 4 | banking, home, kitchen_and_dining | 26% |
+
+**Condition: both**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frozen | 91.8 ± 0.8 | +6 ± 19 | -1 ± 3 | 53% ± 1% | 97% ± 2% | 3.0% ± 1.6% | 0.0 ± 0.0 | $1.11 ± 0.02 | – | – |
+| labels | 92.4 ± 0.5 | -18 ± 5 | -2 ± 5 | 45% ± 1% | 61% ± 2% | 1.6% ± 0.9% | 7.0 ± 0.0 | $0.95 ± 0.01 | – | – |
+| fixed500 | 92.3 ± 0.4 | -16 ± 7 | -3 ± 4 | 45% ± 0% | 62% ± 1% | 1.5% ± 0.8% | 8.0 ± 0.0 | $0.95 ± 0.01 | – | – |
+| fixed1000 | 92.3 ± 0.5 | -16 ± 8 | -1 ± 6 | 45% ± 0% | 64% ± 1% | 1.7% ± 1.0% | 4.0 ± 0.0 | $0.95 ± 0.01 | – | – |
+| fixed2000 | 92.2 ± 0.6 | -9 ± 10 | +0 ± 6 | 46% ± 1% | 71% ± 1% | 2.3% ± 1.3% | 2.0 ± 0.0 | $0.97 ± 0.01 | – | – |
+| fixed500_alarm | 92.3 ± 0.5 | -16 ± 8 | -2 ± 4 | 45% ± 1% | 62% ± 2% | 1.6% ± 1.0% | 8.0 ± 0.0 | $0.95 ± 0.01 | 42 (18–103) | – |
+| fixed1000_alarm | 92.2 ± 0.5 | -12 ± 9 | -2 ± 6 | 45% ± 0% | 64% ± 2% | 1.7% ± 1.0% | 4.0 ± 0.0 | $0.96 ± 0.01 | 42 (18–101) | – |
+| fixed2000_alarm | 92.2 ± 0.6 | -11 ± 12 | -2 ± 5 | 47% ± 0% | 72% ± 1% | 1.9% ± 1.3% | 2.0 ± 0.0 | $0.99 ± 0.01 | 43 (14–100) | – |
+
+**Condition: new**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frozen | 92.1 ± 1.0 | -3 ± 19 | -1 ± 4 | 47% ± 1% | 97% ± 2% | 3.0% ± 1.9% | 0.0 ± 0.0 | $0.97 ± 0.02 | – | – |
+| labels | 92.8 ± 0.7 | -29 ± 11 | -3 ± 6 | 32% ± 1% | 54% ± 2% | 2.2% ± 1.4% | 5.2 ± 0.4 | $0.68 ± 0.02 | – | – |
+| fixed500 | 92.8 ± 0.6 | -28 ± 9 | -3 ± 5 | 32% ± 0% | 53% ± 2% | 2.1% ± 1.1% | 8.0 ± 0.0 | $0.68 ± 0.01 | – | – |
+| fixed1000 | 92.8 ± 0.7 | -29 ± 8 | -2 ± 5 | 33% ± 0% | 56% ± 2% | 2.1% ± 1.1% | 4.0 ± 0.0 | $0.69 ± 0.01 | – | – |
+| fixed2000 | 92.5 ± 0.8 | -18 ± 14 | -2 ± 6 | 35% ± 0% | 65% ± 1% | 2.6% ± 1.4% | 2.0 ± 0.0 | $0.74 ± 0.01 | – | – |
+| fixed500_alarm | 92.8 ± 0.7 | -30 ± 11 | -3 ± 5 | 32% ± 0% | 53% ± 2% | 2.0% ± 1.0% | 8.0 ± 0.0 | $0.68 ± 0.01 | 50 (23–97) | – |
+| fixed1000_alarm | 92.8 ± 0.7 | -29 ± 7 | -4 ± 3 | 33% ± 1% | 56% ± 2% | 2.0% ± 0.9% | 4.0 ± 0.0 | $0.69 ± 0.01 | 42 (23–76) | – |
+| fixed2000_alarm | 92.6 ± 0.7 | -23 ± 10 | -3 ± 5 | 36% ± 1% | 65% ± 3% | 2.1% ± 1.3% | 2.0 ± 0.0 | $0.75 ± 0.03 | 42 (23–64) | – |
+
+**Condition: oos**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+**Condition: none**
+
+| strategy | accuracy | excess_errors | excess_first_1000 | llm_share | new_to_llm | new_served_wrong | compiles | cost | detection delay | alarms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frozen | 92.9 ± 0.8 | -47 ± 11 | -13 ± 3 | 25% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 0.0 ± 0.0 | $0.51 ± 0.02 | – | – |
+| labels | 92.9 ± 0.8 | -49 ± 6 | -11 ± 2 | 22% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 3.4 ± 0.5 | $0.47 ± 0.02 | – | – |
+| fixed500 | 92.9 ± 0.7 | -49 ± 6 | -11 ± 2 | 22% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 8.0 ± 0.0 | $0.47 ± 0.02 | – | – |
+| fixed1000 | 93.0 ± 0.8 | -51 ± 7 | -12 ± 3 | 22% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 4.0 ± 0.0 | $0.47 ± 0.02 | – | – |
+| fixed2000 | 92.9 ± 0.8 | -48 ± 10 | -11 ± 2 | 22% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 2.0 ± 0.0 | $0.47 ± 0.02 | – | – |
+| fixed500_alarm | 92.9 ± 0.7 | -49 ± 6 | -11 ± 2 | 22% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 8.0 ± 0.0 | $0.47 ± 0.02 | – | – |
+| fixed1000_alarm | 93.0 ± 0.8 | -51 ± 7 | -12 ± 3 | 22% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 4.0 ± 0.0 | $0.47 ± 0.02 | – | – |
+| fixed2000_alarm | 92.9 ± 0.8 | -48 ± 10 | -11 ± 2 | 22% ± 1% | 0% ± 0% | 0.0% ± 0.0% | 2.0 ± 0.0 | $0.46 ± 0.02 | – | – |
+
+**Total cost from the divergence point to the end, by compile price** (LLM calls at list price + compiles × price; mean over seeds)
+
+| condition/strategy | compiles | $0.001/compile | $0.05/compile | $0.25/compile | $1.0/compile |
+|---|---|---|---|---|---|
+| both/frozen | 0.0 | $1.37 | $1.37 | $1.37 | $1.37 |
+| new/frozen | 0.0 | $1.23 | $1.23 | $1.23 | $1.23 |
+| none/frozen | 0.0 | $0.77 | $0.77 | $0.77 | $0.77 |
+| both/labels | 8.8 | $1.19 | $1.62 | $3.38 | $9.98 |
+| new/labels | 7.0 | $0.93 | $1.27 | $2.67 | $7.92 |
+| none/labels | 5.2 | $0.72 | $0.97 | $2.01 | $5.91 |
+| both/fixed500 | 12.0 | $1.19 | $1.78 | $4.18 | $13.18 |
+| new/fixed500 | 12.0 | $0.93 | $1.51 | $3.91 | $12.91 |
+| none/fixed500 | 12.0 | $0.72 | $1.31 | $3.71 | $12.71 |
+| both/fixed1000 | 6.0 | $1.20 | $1.50 | $2.70 | $7.20 |
+| new/fixed1000 | 6.0 | $0.94 | $1.23 | $2.43 | $6.93 |
+| none/fixed1000 | 6.0 | $0.72 | $1.01 | $2.21 | $6.71 |
+| both/fixed2000 | 3.0 | $1.23 | $1.38 | $1.98 | $4.23 |
+| new/fixed2000 | 3.0 | $1.00 | $1.15 | $1.75 | $4.00 |
+| none/fixed2000 | 3.0 | $0.72 | $0.87 | $1.47 | $3.72 |
+| both/fixed500_alarm | 12.0 | $1.19 | $1.78 | $4.18 | $13.18 |
+| new/fixed500_alarm | 12.0 | $0.93 | $1.51 | $3.91 | $12.91 |
+| none/fixed500_alarm | 12.0 | $0.72 | $1.31 | $3.71 | $12.71 |
+| both/fixed1000_alarm | 6.0 | $1.21 | $1.50 | $2.70 | $7.20 |
+| new/fixed1000_alarm | 6.0 | $0.94 | $1.24 | $2.44 | $6.94 |
+| none/fixed1000_alarm | 6.0 | $0.72 | $1.01 | $2.21 | $6.71 |
+| both/fixed2000_alarm | 3.0 | $1.25 | $1.40 | $2.00 | $4.25 |
+| new/fixed2000_alarm | 3.0 | $1.01 | $1.15 | $1.75 | $4.00 |
+| none/fixed2000_alarm | 3.0 | $0.72 | $0.87 | $1.47 | $3.72 |
+
+**Before the drift and in total (from the divergence point)**
+
+| condition/strategy | compiles before drift | cost before drift | false alarms | errors vs always-LLM before drift | total cost |
+|---|---|---|---|---|---|
+| both/frozen | 0.0 | $0.260 | 0 | -17.6 | $1.37 |
+| new/frozen | 0.0 | $0.260 | 0 | -17.6 | $1.23 |
+| none/frozen | 0.0 | $0.260 | 0 | -17.6 | $0.77 |
+| both/labels | 1.8 | $0.253 | 0 | -17.4 | $1.20 |
+| new/labels | 1.8 | $0.253 | 0 | -17.4 | $0.93 |
+| none/labels | 1.8 | $0.253 | 0 | -17.4 | $0.72 |
+| both/fixed500 | 4.0 | $0.256 | 0 | -17.4 | $1.21 |
+| new/fixed500 | 4.0 | $0.256 | 0 | -17.4 | $0.94 |
+| none/fixed500 | 4.0 | $0.256 | 0 | -17.4 | $0.73 |
+| both/fixed1000 | 2.0 | $0.256 | 0 | -16.4 | $1.21 |
+| new/fixed1000 | 2.0 | $0.256 | 0 | -16.4 | $0.94 |
+| none/fixed1000 | 2.0 | $0.256 | 0 | -16.4 | $0.72 |
+| both/fixed2000 | 1.0 | $0.262 | 0 | -17.6 | $1.24 |
+| new/fixed2000 | 1.0 | $0.262 | 0 | -17.6 | $1.00 |
+| none/fixed2000 | 1.0 | $0.262 | 0 | -17.6 | $0.73 |
+| both/fixed500_alarm | 4.0 | $0.256 | 0 | -17.4 | $1.21 |
+| new/fixed500_alarm | 4.0 | $0.256 | 0 | -17.4 | $0.94 |
+| none/fixed500_alarm | 4.0 | $0.256 | 0 | -17.4 | $0.73 |
+| both/fixed1000_alarm | 2.0 | $0.256 | 0 | -16.4 | $1.21 |
+| new/fixed1000_alarm | 2.0 | $0.256 | 0 | -16.4 | $0.95 |
+| none/fixed1000_alarm | 2.0 | $0.256 | 0 | -16.4 | $0.72 |
+| both/fixed2000_alarm | 1.0 | $0.262 | 0 | -17.6 | $1.25 |
+| new/fixed2000_alarm | 1.0 | $0.262 | 0 | -17.6 | $1.01 |
+| none/fixed2000_alarm | 1.0 | $0.262 | 0 | -17.6 | $0.73 |
+
+**Paired differences (a − b, same seed and stream)**: mean ± sd, and in how many seeds a is better
+
+| a − b | condition | errors vs always-LLM | first 1,000 calls | new domains answered wrong | cost |
+|---|---|---|---|---|---|
+| fixed500_alarm − fixed500 | both | +1 ± 3 (2/5) | +1 ± 1 (1/5) | 0.1% ± 0.2% (2/5) | $-0.00 ± 0.00 (3/5) |
+| fixed500_alarm − fixed500 | new | -1 ± 6 (4/5) | -0 ± 1 (2/5) | -0.1% ± 0.2% (3/5) | $0.00 ± 0.00 (3/5) |
+| fixed500_alarm − fixed500 | none | +0 ± 0 (0/5) | +0 ± 0 (0/5) | 0.0% ± 0.0% (0/5) | $0.00 ± 0.00 (0/5) |
+| fixed1000_alarm − fixed1000 | both | +4 ± 4 (0/5) | -0 ± 2 (2/5) | 0.1% ± 0.2% (1/5) | $0.00 ± 0.00 (1/5) |
+| fixed1000_alarm − fixed1000 | new | -1 ± 2 (4/5) | -2 ± 2 (4/5) | -0.2% ± 0.2% (4/5) | $0.00 ± 0.01 (2/5) |
+| fixed1000_alarm − fixed1000 | none | +0 ± 0 (0/5) | +0 ± 0 (0/5) | 0.0% ± 0.0% (0/5) | $0.00 ± 0.00 (1/5) |
+| fixed2000_alarm − fixed2000 | both | -2 ± 5 (3/5) | -2 ± 2 (4/5) | -0.4% ± 0.4% (4/5) | $0.02 ± 0.01 (0/5) |
+| fixed2000_alarm − fixed2000 | new | -4 ± 7 (3/5) | -2 ± 1 (4/5) | -0.5% ± 0.2% (5/5) | $0.00 ± 0.03 (1/5) |
+| fixed2000_alarm − fixed2000 | none | +0 ± 0 (0/5) | +0 ± 0 (0/5) | 0.0% ± 0.0% (0/5) | $-0.00 ± 0.00 (5/5) |
