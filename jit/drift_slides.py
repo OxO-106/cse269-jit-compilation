@@ -29,7 +29,7 @@ TEXT, MUTED, GRID = "#1f2a28", "#56625f", "#e3e7e5"
 # the deck's chart palette (see the Confidence Gate slide)
 STYLE = {  # strategy -> (label, color, line style)
     "frozen": ("No recovery", "#8e9a95", (0, (5, 3))),
-    "labels": ("Always recompile", "#8fb4d3", "-"),
+    "labels": ("Recompile every 250 labels", "#8fb4d3", "-"),
     "fixed2000": ("Periodic (every 2,000 calls)", "#3d6884", "-"),
     "alarm_only": ("Recompile on alarm", "#44785d", "-"),
 }
