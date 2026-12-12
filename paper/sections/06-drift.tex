@@ -1,0 +1,103 @@
+% ===========================================================================
+% Section 6: Deoptimization under Drift (RQ3)
+% OWNER: Shuchang Dong
+% ===========================================================================
+\section{Deoptimization under Drift}\label{sec:drift}
+
+When the input distribution shifts, a compiled student must be \emph{deoptimized}: calls it can no longer answer reliably must go back to the teacher, and the student must be recompiled on the new traffic. This section answers \RQ{3}: can such a shift be detected without ground truth, and should detection decide when the runtime recompiles?
+
+\subsection{Drift detection and recompilation policies}\label{sec:drift-method}
+
+\paragraph{Detector.} On each call where the student is consulted (not cache hits), a one-sided CUSUM~\citep{page1954cusum} tracks three label-free signals $s_t$: escalation (0/1), low confidence $1-c(x)$, and, on audited calls, student--teacher disagreement. One CUSUM runs per signal:
+\begin{equation}\label{eq:cusum}
+  g_t = \max\!\Big(0,\; g_{t-1} + \frac{s_t - \mu_0}{\sigma_0} - k\Big), \qquad \text{alarm if } g_t > h,
+\end{equation}
+and the detector alarms when any of them crosses $h$. $\mu_0$ and $\sigma_0$ come from a 1{,}000-call reference window of pre-drift traffic. We set $k=0.25$ and $h=20$ once, before any experiment. In the drift experiments the runtime audits 3\% of served calls.
+
+\paragraph{Policies.} All policies use the same student (logistic regression, $\tau=0.8$) and differ only in \emph{when} they recompile:
+\begin{itemize}
+  \item \strat{frozen}: never recompiles after the policies diverge.
+  \item \strat{labels}: recompiles every 250 new teacher labels (the runtime default). It recompiles more often when more calls escalate.
+  \item \strat{fixed $M$}: recompiles every $M$ calls.
+  \item \strat{cusum}: frozen until the first alarm, then behaves like \strat{labels}. \strat{oracle} does the same from the true drift point.
+  \item \strat{alarm\_only}: frozen, except for a single compile once 250 new teacher labels have arrived after the first alarm. The detector is not re-armed.
+\end{itemize}
+
+\subsection{Experimental setup}\label{sec:drift-setup}
+
+Each stream has a warm-up from 7 of the 10 CLINC150 domains with 2\% \oos{} traffic, followed by one abrupt shift. There are four conditions: \cond{none} (no change); \cond{new} (30\% of in-scope traffic comes from the 3 held-out domains); \cond{oos} (the \oos{} share rises from 2\% to 15\%); and \cond{both}. Each of 5 seeds holds out a different set of 3 domains and draws its own stream order. All policies continue from one copy of the warm-up state on the same stream, so we report paired differences between policies. Accuracy is measured against ground truth, as errors relative to always calling the LLM on the same calls. We use two suites:
+\begin{itemize}
+  \item \textbf{Cheap compiles} (\autoref{sec:drift-cheap}): drift at call 3{,}001, policies diverge at call 2{,}000, scored on calls 3{,}001--7{,}000. Compiles are charged at their measured CPU time (about \usd{0.001} each).
+  \item \textbf{Expensive compiles} (\autoref{sec:drift-expensive}): a longer warm-up so that the student has nearly converged. Policies diverge at call 4{,}000 and the drift is at call 6{,}001; the run ends at call 10{,}000. Without drift, freezing at call 4{,}000 costs only about 2 answers. The student is still logistic regression, but we charge each compile a set price of \usd{0.001}, \usd{0.05}, \usd{0.25} or \usd{1} (\usd{0.25} is about 480 LLM calls).
+\end{itemize}
+
+\subsection{Results}\label{sec:rq3}
+
+\paragraph{New domains are what hurts.} A frozen student escalates 93--97\% of new-domain queries, but the queries it does answer are almost always wrong: it maps them confidently to a seen intent. Over 4{,}000 calls under \cond{both}, freezing is $28\pm17$ answers behind \strat{labels} (worse in 5/5 seeds) and \usd{0.17} more expensive. More \oos{} traffic only costs money: the gate escalates every predicted \oos, so accuracy holds while the LLM share rises.
+
+\paragraph{Detection is fast and has no false alarms.} CUSUM alarmed in all 10 runs with new domains, after 27--87 calls (mean 53 on \cond{both}, 57 on \cond{new}). By then only about 15 new-domain queries had arrived, and the low-confidence signal fired first. It never alarmed in $5\times4{,}000$ no-drift calls. An \oos-only shift was caught late (4/5 seeds, 373--959 calls) through the escalation rate. This is acceptable, since the gate already sends that traffic to the LLM.
+
+\subsubsection{Cheap compiles: keep recompiling on new labels}\label{sec:drift-cheap}
+
+\autoref{tab:uniform} compares policies that differ only in when they start recompiling. Two results stand out. First, once recompiling has started, its start time barely matters: under \cond{both}, \strat{labels}, \strat{fixed 500}, \strat{cusum} and \strat{oracle} end within a few answers of each other at the same cost. Knowing the exact drift time (\strat{oracle}) does not help, because a delay of about 50 calls is small next to the roughly 500 calls needed to collect useful new-domain labels. Second, waiting for an alarm loses when nothing alarms. Without drift, \strat{cusum} never recompiles and ends $22\pm12$ answers behind \strat{labels} and \usd{0.14} more expensive, in every seed. The student is still improving after warm-up, and each compile costs only about \usd{0.001}.
+
+\begin{table}[t]
+\centering\small
+\caption{Cheap compiles: policies that differ only in when they start recompiling (logistic regression, 5 seeds, calls 3{,}001--7{,}000). Errors are relative to always calling the LLM; negative means fewer errors.}\label{tab:uniform}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Cond. & Policy & Errors vs.\ always-LLM & LLM share & Compiles & Cost after drift \\
+\midrule
+\cond{both} & \strat{frozen} & $+17$ & 58\% & 0 & \usd{1.20} \\
+ & \strat{labels} & $-13$ & 47\% & 7.4 & \usd{0.99} \\
+ & \strat{fixed 500} & $-10$ & 47\% & 8.0 & \usd{0.99} \\
+ & \strat{cusum} & $-10$ & 47\% & 8.0 & \usd{0.99} \\
+ & \strat{oracle} & $-8$ & 47\% & 8.0 & \usd{0.98} \\
+\midrule
+\cond{none} & \strat{labels} & $-38$ & 24\% & 4.0 & \usd{0.51} \\
+ & \strat{cusum} (no alarm) & $-16$ & 31\% & 0 & \usd{0.65} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We also added the detector on top of \strat{labels}: on an alarm, the runtime escalates every call for 250 calls (a ``safe mode'') and recompiles. This changed errors by $-2\pm3$ in the first 1{,}000 calls after the drift ($p=0.15$) and cost \usd{0.04}--0.06 more in every seed. \emph{With cheap compiles, recompiling on new labels is the best policy, and the detector adds little.}
+
+\subsubsection{Expensive compiles: recompile on alarm}\label{sec:drift-expensive}
+
+When compiles are expensive and the student has converged, the trade-off changes (\autoref{tab:expensive}, \autoref{fig:compile-price}). Above about \usd{0.06} per compile, \strat{alarm\_only} is the cheapest policy that still recovers: \usd{1.61} at \usd{0.25} per compile, against \usd{1.98} for the cheapest fixed schedule and \usd{3.38} for \strat{labels}. It is $15\pm4$ answers ahead of \strat{frozen} after the drift (5/5 seeds) and identical to it without drift, since there is no false alarm and no compile. It matches \strat{fixed 2000} in accuracy ($-1\pm8$ answers) with two fewer compiles. The reason is timing: a fixed schedule recovers only at its next scheduled compile, whereas \strat{alarm\_only} compiles shortly after the drift. With cheap compiles the ranking reverses, and \strat{alarm\_only} becomes the most expensive policy that recovers, because one compile leaves 83--91\% of new-domain queries going to the LLM.
+
+The interval $M$ of a fixed schedule follows the same trade-off. $M=500$ and $M=1{,}000$ reach the same accuracy ($-16$ answers on \cond{both}), but $M=500$ needs twice as many compiles. $M=2{,}000$ is worse in accuracy ($-9$, behind $M=1{,}000$ in 5/5 seeds) because its first compile after the drift comes later, but it is the cheapest fixed schedule once compiles are expensive. \strat{alarm\_only} sits at the end of this trade-off: one compile, placed right after the drift.
+
+\begin{table}[t]
+\centering\small
+\caption{Expensive compiles under \cond{both} (logistic regression, 5 seeds): errors after the drift relative to always calling the LLM, and total cost over calls 4{,}001--10{,}000 at four compile prices. Always-LLM costs \usd{3.13}.}\label{tab:expensive}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Policy & Errors & Compiles & \usd{0.001} & \usd{0.05} & \usd{0.25} & \usd{1} \\
+\midrule
+\strat{frozen}     & $+6$  & 0   & \usd{1.37} & \usd{1.37} & \usd{1.37} & \usd{1.37} \\
+\strat{labels}     & $-18$ & 8.8 & \usd{1.19} & \usd{1.62} & \usd{3.38} & \usd{9.98} \\
+\strat{fixed 500}  & $-16$ & 12  & \usd{1.19} & \usd{1.78} & \usd{4.18} & \usd{13.18} \\
+\strat{fixed 1000} & $-16$ & 6   & \usd{1.20} & \usd{1.50} & \usd{2.70} & \usd{7.20} \\
+\strat{fixed 2000} & $-9$  & 3   & \usd{1.23} & \usd{1.38} & \usd{1.98} & \usd{4.23} \\
+\textbf{\strat{alarm\_only}} & $-10$ & 1 & \usd{1.36} & \usd{1.41} & \textbf{\usd{1.61}} & \textbf{\usd{2.36}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering\maybefig[\linewidth]{drift_compile_price.png}
+\caption{Total cost (calls 4{,}001--10{,}000, \cond{both}) against the price of one compile, for the abrupt drift (left) and the gradual drift of \autoref{sec:drift-robust} (right). Lines: logistic regression, mean over 5 seeds. Square and diamond: one LoRA seed (\strat{fixed 2000} and \strat{alarm\_only}), placed at its measured price per compile.}\label{fig:compile-price}
+\end{figure}
+
+\subsection{Robustness checks}\label{sec:drift-robust}
+
+\paragraph{Gradual drift.} With the shift ramped up linearly over 2{,}000 calls, detection is much slower (283--1{,}184 calls into the ramp, against 9--103 for the abrupt shift in this suite), but every drifted run still alarmed and there was no false alarm. \strat{alarm\_only} still recovers: it is 12--13 answers ahead of \strat{frozen} in 5/5 seeds, matches \strat{fixed 2000} in accuracy, and becomes the cheapest recovering policy above about \usd{0.03} per compile.
+
+\paragraph{A LoRA student.} To check that expensive compiles are realistic, we reran the expensive-compile suite with a LoRA student, charging its \emph{measured} compile time at \usd{1} per hour (one seed). Each compile took 10--13 minutes (\usd{0.17}--0.21), well above the \usd{0.06} break-even. \strat{alarm\_only} cost \usd{1.37} against \usd{1.72} for \strat{fixed 2000}, at the same accuracy (+9 and +10 answers relative to always-LLM). A frozen LoRA student is confidently wrong on new domains: it is 38 answers behind always-LLM, against 6 for logistic regression.
+
+\paragraph{CUSUM settings.} Over $k\in\{0.25, 0.5\}$ and $h\in\{5,10,20,40\}$, every setting with a lower threshold than the default raised a false alarm in all five no-drift streams, and doubling $h$ to 40 roughly doubled the delay. Accuracy and cost barely changed ($-9$ to $-13$ errors, \usd{1.05}--1.13 on \cond{both}), so the conclusions do not depend on $k$ and $h$.
+
+\paragraph{Limitations.} Each stream has one drift, and \strat{alarm\_only} responds with a single compile and does not re-arm the detector, so repeated drift is not tested. The compile prices in the expensive-compile suite are set, not measured, which is why we report the break-even price rather than any single cost. The LoRA check uses one seed, so only its large differences are reliable.
